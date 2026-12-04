@@ -1,6 +1,6 @@
 import { GranelloIcon } from '../../src/components/GranelloIcon';
 import React, { useState, useCallback, useMemo } from 'react';
-import { Alert, View, Text, TouchableOpacity, ScrollView, Share, RefreshControl, Linking } from 'react-native';
+import { Alert, View, Text, TouchableOpacity, ScrollView, Share, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +20,8 @@ import { ReferralModal } from '../../src/components/profile/ReferralModal';
 import { BioCard } from '../../src/components/profile/BioCard';
 import { SectionTitle } from '../../src/components/profile/SectionTitle';
 import { styles } from '../../src/styles/profile.styles';
-import { SUPPORTER_PURCHASE_ENABLED, SUPPORT_WEB_LINK_ENABLED, SUPPORT_WEB_URL } from '../../src/utils/features';
+import { SUPPORTER_PURCHASE_ENABLED, SUPPORT_WEB_LINK_ENABLED } from '../../src/utils/features';
+import { startSupport } from '../../src/utils/startSupport';
 import { logger } from '../../src/utils/logger';
 import { notify } from '../../src/utils/notify';
 import { tt, tx } from '../../src/i18n/tt';
@@ -283,7 +284,12 @@ export default function ProfileScreen() {
 
         {/* "Sostieni il Progetto" è nascosto su Android (norme di Google Play Billing) */}
         {SUPPORTER_PURCHASE_ENABLED && (
-          <TouchableOpacity style={styles.supporterCard} onPress={() => router.push('/supporter' as any)} accessibilityRole="button" data-testid="become-supporter-button">
+          <TouchableOpacity
+            style={styles.supporterCard}
+            onPress={() => (user?.is_supporter ? router.push('/supporter' as any) : startSupport({ token, fallback: () => router.push('/supporter' as any) }))}
+            accessibilityRole="button"
+            data-testid="become-supporter-button"
+          >
             <View style={styles.referralLeft}>
               <View style={styles.supporterIconWrapper}>
                 <Ionicons name="heart" size={32} color={colors.primary} />
@@ -301,9 +307,9 @@ export default function ProfileScreen() {
         {SUPPORT_WEB_LINK_ENABLED && (
           <TouchableOpacity
             style={styles.supporterCard}
-            onPress={() => { Linking.openURL(SUPPORT_WEB_URL).catch(() => undefined); }}
+            onPress={() => { startSupport({ token, fallback: () => undefined }); }}
             accessibilityRole="link"
-            accessibilityLabel={tt('Sostieni il progetto, apre il sito')}
+            accessibilityLabel={tt('Sostieni il progetto, apre il pagamento')}
             data-testid="support-web-link"
           >
             <View style={styles.referralLeft}>
@@ -312,7 +318,7 @@ export default function ProfileScreen() {
               </View>
               <View style={{ flexShrink: 1 }}>
                 <Text style={styles.supporterTitle}>{tt('Sostieni il progetto')}</Text>
-                <Text style={styles.supporterSubtitle}>{tt('Scopri come aiutarci sul sito')}</Text>
+                <Text style={styles.supporterSubtitle}>{tt('Un contributo di 1 € al mese')}</Text>
               </View>
             </View>
             <Ionicons name="open-outline" size={22} color={colors.primary} />

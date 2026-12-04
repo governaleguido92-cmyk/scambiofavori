@@ -13,3 +13,5 @@ export const SUPPORTER_PURCHASE_ENABLED: boolean = Platform.OS !== 'android';
  */
 export const SUPPORT_WEB_LINK_ENABLED: boolean = Platform.OS === 'android';
 export const SUPPORT_WEB_URL = 'https://scambiofavori.it/sostieni';
+/** Pagina di pagamento Stripe del contributo (la stessa del pulsante nella pagina «Sostieni» del sito). */
+export const SUPPORT_PAYMENT_URL = 'https://buy.stripe.com/aFa28seycbsB1Qza5ogYU00';

@@ -1,5 +1,6 @@
 import { NeighborhoodButton } from '../../src/components/NeighborhoodButton';
 import { HeaderLabel } from '../../src/components/HeaderLabel';
+import { startSupport } from '../../src/utils/startSupport';
 import { GranelloIcon } from '../../src/components/GranelloIcon';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
@@ -313,7 +314,7 @@ export default function HomeScreen() {
       )}
       {SUPPORTER_PURCHASE_ENABLED && user && !user.is_supporter && (
         <TouchableOpacity
-          onPress={() => router.push('/supporter')}
+          onPress={() => startSupport({ token, fallback: () => router.push('/supporter') })}
           accessibilityRole="button"
           data-testid="supporter-promo-banner"
         >
