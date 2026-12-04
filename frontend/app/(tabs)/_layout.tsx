@@ -9,6 +9,7 @@ import { tt } from '../../src/i18n/tt';
 import { useHasStarted } from '../../src/hooks/useHasStarted';
 import { useMessages } from '../../src/context/MessagesContext';
 import { BadgeCelebration } from '../../src/components/BadgeCelebration';
+import { SupportInvite } from '../../src/components/SupportInvite';
 import { CreateMenu, CreateChoice } from '../../src/components/CreateMenu';
 
 
@@ -135,6 +136,7 @@ export default function TabsLayout() {
       ))}
     </Tabs>
     <BadgeCelebration />
+    <SupportInvite />
     <CreateMenu visible={createMenuOpen} onClose={() => setCreateMenuOpen(false)} onChoose={handleCreateChoice} />
     </>
   );
