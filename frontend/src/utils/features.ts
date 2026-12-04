@@ -6,3 +6,10 @@ import { Platform } from 'react-native';
  * Existing supporters keep their badge everywhere.
  */
 export const SUPPORTER_PURCHASE_ENABLED: boolean = Platform.OS !== 'android';
+
+/**
+ * On Android the in-app purchase is hidden (see above); a plain link to the project's web page lets people who want to
+ * help find it. The page describes a voluntary contribution that unlocks nothing inside the app.
+ */
+export const SUPPORT_WEB_LINK_ENABLED: boolean = Platform.OS === 'android';
+export const SUPPORT_WEB_URL = 'https://scambiofavori.it/sostieni';
