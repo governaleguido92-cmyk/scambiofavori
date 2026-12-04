@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import colors from '../theme/colors';
 import { tt, tx } from '../i18n/tt';
-import { SUPPORT_WEB_LINK_ENABLED, SUPPORT_WEB_URL } from '../utils/features';
+import { startSupport } from '../utils/startSupport';
 import {
   SUPPORT_INVITE_CTA, SUPPORT_INVITE_LATER, SUPPORT_INVITE_REASONS,
   exchangesOf, shouldShowSupportInvite, snoozeUntil, supportInviteCopy,
@@ -24,7 +24,7 @@ let shownThisSession = false;
  * riappare dopo qualche giorno, con parole diverse. Chi sostiene già non lo vede mai.
  */
 export function SupportInvite() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const router = useRouter();
   const [visible, setVisible] = useState(false);
   const [postponed, setPostponed] = useState(0);
@@ -64,12 +64,8 @@ export function SupportInvite() {
 
   const support = useCallback(async () => {
     await close();
-    if (SUPPORT_WEB_LINK_ENABLED) {
-      Linking.openURL(SUPPORT_WEB_URL).catch(() => undefined);
-    } else {
-      router.push('/supporter' as never);
-    }
-  }, [close, router]);
+    await startSupport({ token, fallback: () => router.push('/supporter' as never) });
+  }, [close, router, token]);
 
   if (!visible) return null;
   const copy = supportInviteCopy(postponed, exchanges);
