@@ -9,6 +9,8 @@ export interface ToolbarTool {
   icon: keyof typeof Ionicons.glyphMap;
   /** Testo corto sotto l'icona: di solito il valore scelto. */
   label: string;
+  /** Scritta piccola sopra il valore: a cosa si riferisce l'icona («Durata favore», «Visibile per»). */
+  caption?: string;
   onPress: () => void;
   /** Da compilare: l'icona risalta in arancione. */
   needed?: boolean;
@@ -32,7 +34,7 @@ export function ComposerToolbar({ tools }: { tools: readonly ToolbarTool[] }) {
             onPress={tool.onPress}
             disabled={tool.busy}
             accessibilityRole="button"
-            accessibilityLabel={tt(tool.label)}
+            accessibilityLabel={tool.caption ? `${tt(tool.caption)}: ${tt(tool.label)}` : tt(tool.label)}
             data-testid={`create-tool-${tool.key}`}
           >
             <View style={[styles.iconWrap, tool.needed && styles.iconWrapNeeded, tool.done && styles.iconWrapDone]}>
@@ -42,6 +44,7 @@ export function ComposerToolbar({ tools }: { tools: readonly ToolbarTool[] }) {
                 <Ionicons name={tool.done ? 'checkmark' : tool.icon} size={22} color={tool.needed ? colors.accent : tool.done ? colors.lime : colors.textPrimary} />
               )}
             </View>
+            {tool.caption ? <Text style={styles.caption} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{tt(tool.caption)}</Text> : null}
             <Text style={[styles.label, tool.needed && styles.labelNeeded]} numberOfLines={1}>{tt(tool.label)}</Text>
           </TouchableOpacity>
         ))}
@@ -62,6 +65,7 @@ const styles = StyleSheet.create({
   iconWrap: { width: ICON_SIZE, height: ICON_SIZE, borderRadius: ICON_SIZE / 2, backgroundColor: colors.backgroundLight, alignItems: 'center', justifyContent: 'center' },
   iconWrapNeeded: { borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.accentMuted },
   iconWrapDone: { backgroundColor: colors.limeMuted },
+  caption: { color: colors.textMuted, fontSize: 10, fontWeight: '600', maxWidth: '100%', marginBottom: -2 },
   label: { color: colors.textSecondary, fontSize: 11, fontWeight: '600', maxWidth: '100%' },
   labelNeeded: { color: colors.accent },
 });

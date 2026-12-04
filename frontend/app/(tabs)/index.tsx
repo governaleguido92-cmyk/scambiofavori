@@ -1,4 +1,5 @@
 import { NeighborhoodButton } from '../../src/components/NeighborhoodButton';
+import { HeaderLabel } from '../../src/components/HeaderLabel';
 import { GranelloIcon } from '../../src/components/GranelloIcon';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
@@ -348,6 +349,7 @@ export default function HomeScreen() {
         </View>
         <View style={styles.headerRight}>
           {/* Notifications Bell */}
+          <HeaderLabel label="Notifiche">
           <TouchableOpacity 
             style={styles.notificationButton}
             onPress={() => router.push('/notifications' as any)}
@@ -365,13 +367,16 @@ export default function HomeScreen() {
               </View>
             )}
           </TouchableOpacity>
-          <MessagesButton size={36} />
-          <NeighborhoodButton size={36} />
+          </HeaderLabel>
+          <HeaderLabel label="Messaggi"><MessagesButton size={36} /></HeaderLabel>
+          <HeaderLabel label="Quartiere"><NeighborhoodButton size={36} /></HeaderLabel>
           {/* Granelli Display */}
-          <View style={styles.soliDisplay}>
-            <GranelloIcon size={18} />
-            <Text style={styles.soliDisplayValue}>{user?.granelli || 0}</Text>
-          </View>
+          <HeaderLabel label="Granelli">
+            <View style={styles.soliDisplay}>
+              <GranelloIcon size={18} />
+              <Text style={styles.soliDisplayValue}>{user?.granelli || 0}</Text>
+            </View>
+          </HeaderLabel>
         </View>
       </View>
 
