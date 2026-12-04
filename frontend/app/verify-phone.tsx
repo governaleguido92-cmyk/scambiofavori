@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
@@ -11,7 +10,8 @@ import {
   ScrollView,
   Modal,
   FlatList,
-} from 'react-native';
+ Linking } from 'react-native';
+import { AppTextInput as TextInput } from '../src/components/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,7 +23,6 @@ import { tt } from '../src/i18n/tt';
 import { BrandLogo } from '../src/components/BrandLogo';
 import { goBackOrHome } from '../src/utils/navigation';
 import { HOME_ROUTE } from '../src/utils/afterRegistration';
-import { Linking } from 'react-native';
 import { buildPhoneNumber, DEFAULT_PHONE_PREFIX, PHONE_PREFIXES, PhonePrefix } from '../src/utils/phonePrefixes';
 import { modalAnimation } from '../src/utils/reducedMotion';
 
@@ -113,7 +112,7 @@ export default function VerifyPhoneScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.column}>
             <View style={styles.topBar}>
@@ -194,7 +193,7 @@ export default function VerifyPhoneScreen() {
                   disabled={busy || !phoneReady}
                   accessibilityRole="button"
                 >
-                  {busy ? <ActivityIndicator color={colors.background} /> : <Text style={styles.primaryText}>{tt('Invia il codice')}</Text>}
+                  {busy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.primaryText}>{tt('Invia il codice')}</Text>}
                 </TouchableOpacity>
               </View>
             ) : (
@@ -224,7 +223,7 @@ export default function VerifyPhoneScreen() {
                   disabled={busy || code.length !== CODE_LENGTH}
                   accessibilityRole="button"
                 >
-                  {busy ? <ActivityIndicator color={colors.background} /> : <Text style={styles.primaryText}>{tt('Verifica')}</Text>}
+                  {busy ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.primaryText}>{tt('Verifica')}</Text>}
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.link}
@@ -338,7 +337,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
-  primaryText: { color: colors.background, fontSize: 16, fontWeight: '800' },
+  primaryText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
   disabled: { opacity: 0.5 },
   privacyNote: { color: colors.textSecondary, fontSize: 12, lineHeight: 17, marginBottom: 14 },
   privacyLink: { color: colors.textPrimary, fontWeight: '600', textDecorationLine: 'underline' },

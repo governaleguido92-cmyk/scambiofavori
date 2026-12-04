@@ -14,7 +14,7 @@ interface Option {
   hint: string;
 }
 
-const OPTIONS: ReadonlyArray<Option> = [
+const OPTIONS: readonly Option[] = [
   { key: 'favore', icon: 'heart', title: 'Un favore', hint: 'Dona o ricevi una mano da un vicino' },
   { key: 'avviso', icon: 'megaphone-outline', title: 'Un avviso', hint: 'Lavori, smarrito o trovato, sicurezza' },
   { key: 'evento', icon: 'calendar-outline', title: 'Un evento', hint: 'Un ritrovo o un\'iniziativa tra vicini' },

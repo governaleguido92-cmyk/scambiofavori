@@ -49,7 +49,7 @@ export function TrustCard({ token }: { token: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.backgroundCard, borderRadius: 14, padding: 14, marginHorizontal: 16, marginTop: 12 },
+  card: { backgroundColor: colors.backgroundCard, borderRadius: 14, padding: 14, marginTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   level: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', flex: 1 },
   vouches: { color: colors.textSecondary, fontSize: 13 },

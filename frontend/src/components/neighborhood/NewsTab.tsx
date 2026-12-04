@@ -7,10 +7,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppTextInput as TextInput } from '../AppTextInput';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api, NeighborhoodNotice } from '../../services/api';
@@ -21,10 +21,11 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { modalAnimation } from '../../utils/reducedMotion';
 import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
 import { InfoButton } from '../InfoButton';
+import { openContact } from '../../utils/openContact';
 
 const NOTICE_MAX = 200;
 
-export const NOTICE_CATEGORIES: ReadonlyArray<{ key: string; emoji: string; label: string }> = [
+export const NOTICE_CATEGORIES: readonly { key: string; emoji: string; label: string }[] = [
   { key: 'lavori', emoji: '🚧', label: 'Lavori e strade' },
   { key: 'smarrito', emoji: '🔎', label: 'Smarrito e trovato' },
   { key: 'evento', emoji: '🎉', label: 'Eventi' },
@@ -166,6 +167,17 @@ export function NewsTab({ token, composeSignal }: { token: string | null; compos
                   {notice.mine ? tt('Tu') : notice.author_name}
                   {notice.distance_km ? `  ·  ${tx('circa {0} km', [notice.distance_km])}` : ''}  ·  {ageLabel(notice.created_at)}
                 </Text>
+                {!notice.mine && (
+                  <TouchableOpacity
+                    style={styles.contactButton}
+                    onPress={() => openContact('notice', notice.notice_id, token, router)}
+                    accessibilityRole="button"
+                    data-testid={`notice-contact-${notice.notice_id}`}
+                  >
+                    <Ionicons name="chatbubble-ellipses-outline" size={14} color={colors.accent} />
+                    <Text style={styles.contactText}>{tx('Scrivi a {0}', [notice.author_name])}</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </TouchableOpacity>
           );
@@ -181,7 +193,7 @@ export function NewsTab({ token, composeSignal }: { token: string | null; compos
       </ScrollView>
 
       <TouchableOpacity style={styles.fab} onPress={() => setComposerOpen(true)} accessibilityRole="button" data-testid="publish-notice">
-        <Ionicons name="add" size={22} color={colors.background} />
+        <Ionicons name="add" size={22} color={colors.onAccent} />
         <Text style={styles.fabText}>{tt('Pubblica un avviso')}</Text>
       </TouchableOpacity>
 
@@ -232,7 +244,7 @@ export function NewsTab({ token, composeSignal }: { token: string | null; compos
                 accessibilityRole="button"
                 data-testid="notice-submit"
               >
-                {sending ? <ActivityIndicator color={colors.background} /> : <Text style={styles.publishText}>{tt('Pubblica')}</Text>}
+                {sending ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.publishText}>{tt('Pubblica')}</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -260,6 +272,8 @@ const styles = StyleSheet.create({
   noticeCategory: { color: colors.lime, fontSize: 12, fontWeight: '700' },
   noticeText: { color: colors.textPrimary, fontSize: 14.5, lineHeight: 20 },
   noticeMeta: { color: colors.textMuted, fontSize: 11.5, marginTop: 2 },
+  contactButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.accent },
+  contactText: { color: colors.accent, fontSize: 13, fontWeight: '800' },
   empty: { alignItems: 'center', gap: 8, marginTop: 40, paddingHorizontal: 24 },
   emptyTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '800' },
   emptyText: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center' },

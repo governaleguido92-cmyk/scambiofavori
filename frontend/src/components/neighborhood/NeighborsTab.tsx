@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppTextInput as TextInput } from '../AppTextInput';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api, NeighborhoodIntro, ThanksEntry } from '../../services/api';
@@ -181,7 +182,7 @@ export function NeighborsTab({ token, composeSignal }: { token: string | null; c
           <Text style={styles.emptyLine}>{tt('Nessuno si è presentato di recente. Sei nuovo in zona? Presentati tu!')}</Text>
         )}
         <TouchableOpacity style={styles.introButton} onPress={() => setComposerOpen(true)} accessibilityRole="button" data-testid="write-intro">
-          <Ionicons name="hand-right-outline" size={18} color={colors.background} />
+          <Ionicons name="hand-right-outline" size={18} color={colors.onAccent} />
           <Text style={styles.introButtonText}>{myIntro ? tt('Cambia la mia presentazione') : tt('Presentati al quartiere')}</Text>
         </TouchableOpacity>
 
@@ -223,7 +224,7 @@ export function NeighborsTab({ token, composeSignal }: { token: string | null; c
                 <Text style={styles.cancelText}>{tt('Annulla')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.publish, (!text.trim() || sending) && styles.publishDisabled]} onPress={publish} disabled={!text.trim() || sending} accessibilityRole="button" data-testid="intro-submit">
-                {sending ? <ActivityIndicator color={colors.background} /> : <Text style={styles.publishText}>{tt('Pubblica')}</Text>}
+                {sending ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.publishText}>{tt('Pubblica')}</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
   welcomeButtonOn: { backgroundColor: colors.lime, opacity: 1 },
   welcomeText: { color: colors.white, fontSize: 13.5, fontWeight: '800' },
   // sul verde oliva (già dato il benvenuto) il testo scuro si legge meglio del bianco
-  welcomeTextOn: { color: colors.background },
+  welcomeTextOn: { color: colors.onAccent },
   emptyLine: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
   introButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.accent, paddingVertical: 12, borderRadius: 12 },
   introButtonText: { color: colors.white, fontSize: 14.5, fontWeight: '800' },

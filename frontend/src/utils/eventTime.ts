@@ -1,7 +1,7 @@
 /** Orari rapidi per organizzare un evento senza calendario: un giorno + un'ora, tutto nel fuso del telefono. */
 
-export const EVENT_DAY_OPTIONS: ReadonlyArray<{ offset: number }> = [{ offset: 0 }, { offset: 1 }, { offset: 2 }, { offset: 3 }, { offset: 7 }];
-export const EVENT_HOUR_OPTIONS: ReadonlyArray<number> = [9, 11, 16, 18, 20];
+export const EVENT_DAY_OPTIONS: readonly { offset: number }[] = [{ offset: 0 }, { offset: 1 }, { offset: 2 }, { offset: 3 }, { offset: 7 }];
+export const EVENT_HOUR_OPTIONS: readonly number[] = [9, 11, 16, 18, 20];
 
 const WEEKDAYS = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];

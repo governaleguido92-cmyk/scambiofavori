@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
-import { Platform } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Text , Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../src/context/AuthContext';
 import { logger } from '../src/utils/logger';

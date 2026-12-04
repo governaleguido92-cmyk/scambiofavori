@@ -14,6 +14,7 @@ ROME = ZoneInfo("Europe/Rome")
 REPORT_EMAIL = os.environ.get("MONTHLY_REPORT_EMAIL", "infoapp@scambiofavori.it")
 TOP_CATEGORIES = 5
 TOP_ZONES = 3
+TOP_ERRORS = 3
 MONTH_NAMES = (
     "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
     "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre",
@@ -55,6 +56,8 @@ async def compute_month(db: Any, year: int, month: int) -> dict:
         if f.get("approximate_latitude") is not None and f.get("approximate_longitude") is not None
     )
     price = os.environ.get("SMS_COST_EUR")
+    app_errors = await db.client_errors.find({"last_seen": window}, {"_id": 0, "message": 1, "count": 1}).to_list(10000)
+    app_errors.sort(key=lambda e: e.get("count", 0), reverse=True)
 
     return {
         "period": f"{year:04d}-{month:02d}",
@@ -64,6 +67,11 @@ async def compute_month(db: Any, year: int, month: int) -> dict:
             "attivi": len(active),
             "eliminati": await _count(db.account_deletions, "deleted_at", window),
             "telefoni_verificati": await _count(db.users, "phone_verified_at", window),
+        },
+        "app": {
+            "errori_distinti": len(app_errors),
+            "errori_totali": sum(int(e.get("count", 0)) for e in app_errors),
+            "piu_frequenti": [{"errore": e["message"][:80], "volte": int(e.get("count", 0))} for e in app_errors[:TOP_ERRORS]],
         },
         "favori": {
             "pubblicati": len(published),
@@ -115,6 +123,10 @@ ROWS = (
         ("Account in revisione", ("sicurezza", "account_in_revisione")),
     )),
     ("SMS", (("SMS inviati", ("sms", "inviati")),)),
+    ("App", (
+        ("Errori dell'app (tipi diversi)", ("app", "errori_distinti")),
+        ("Errori dell'app (volte in tutto)", ("app", "errori_totali")),
+    )),
 )
 
 
@@ -134,6 +146,7 @@ def render_report(report: dict) -> tuple[str, str, str]:
     cost_text = f"{cost:.2f} €" if cost is not None else "n.d."
     categories = ", ".join(f"{c['nome']} ({c['favori']})" for c in report["favori"]["categorie"]) or "nessuna"
     zones = ", ".join(f"{z['zona']} ({z['favori']})" for z in report["favori"]["zone"]) or "nessuna"
+    frequent_errors = ", ".join(f"{e['errore']} ({e['volte']})" for e in report["app"]["piu_frequenti"]) or "nessuno"
 
     html_rows, text_lines = [], [subject, ""]
     for title, rows in ROWS:
@@ -150,6 +163,7 @@ def render_report(report: dict) -> tuple[str, str, str]:
         ("Costo stimato degli SMS", cost_text),
         ("Categorie più richieste", categories),
         ("Zone (celle di circa 10 km)", zones),
+        ("Errori più frequenti dell'app", frequent_errors),
     )
     html_rows.append('<tr><th colspan="2" style="text-align:left;background:#2D5A3D;color:#fff;padding:8px">Dettagli</th></tr>')
     text_lines.append("DETTAGLI")

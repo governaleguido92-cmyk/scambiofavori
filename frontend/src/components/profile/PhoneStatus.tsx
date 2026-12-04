@@ -31,7 +31,7 @@ export function PhoneStatus({ verified, masked }: PhoneStatusProps) {
       accessibilityLabel={tt('Verifica il telefono')}
       data-testid="verify-phone-button"
     >
-      <Ionicons name="call" size={15} color={colors.background} />
+      <Ionicons name="call" size={15} color={colors.onAccent} />
       <Text style={styles.verifyText}>{tt('Verifica il telefono')}</Text>
     </TouchableOpacity>
   );
@@ -50,5 +50,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.accent,
   },
-  verifyText: { color: colors.background, fontSize: 13, fontWeight: '800' },
+  verifyText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
 });

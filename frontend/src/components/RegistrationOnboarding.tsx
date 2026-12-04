@@ -179,7 +179,7 @@ export default function RegistrationOnboarding({ onComplete }: RegistrationOnboa
         <Ionicons
           name={currentIndex === SLIDES.length - 1 ? 'checkmark' : 'arrow-forward'}
           size={20}
-          color={colors.background}
+          color={colors.onAccent}
         />
       </TouchableOpacity>
     </View>
@@ -291,6 +291,6 @@ const styles = StyleSheet.create({
   nextText: {
     fontSize: 18,
     fontWeight: '600',
-    color: colors.background,
+    color: colors.onAccent,
   },
 });

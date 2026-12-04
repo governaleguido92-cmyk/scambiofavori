@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Modal, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, ActivityIndicator, StyleSheet } from 'react-native';
+import { AppTextInput as TextInput } from '../AppTextInput';
 import { Ionicons } from '@expo/vector-icons';
 import { styles } from '../../styles/profile.styles';
 import { tt, tx } from '../../i18n/tt';
@@ -72,7 +73,7 @@ export function DonateModal({ visible, balance, onClose, onDonate }: DonateModal
 
               <View style={styles.donateInputContainer}>
                 <TouchableOpacity style={styles.donateAdjust} onPress={() => change(-1)} accessibilityRole="button" accessibilityLabel={tt('Meno')}>
-                  <Ionicons name="remove" size={24} color={colors.background} />
+                  <Ionicons name="remove" size={24} color={colors.onAccent} />
                 </TouchableOpacity>
                 <TextInput
                   style={styles.donateInput}
@@ -84,7 +85,7 @@ export function DonateModal({ visible, balance, onClose, onDonate }: DonateModal
                   accessibilityLabel={tt('Quanti Granelli donare')}
                 />
                 <TouchableOpacity style={styles.donateAdjust} onPress={() => change(1)} accessibilityRole="button" accessibilityLabel={tt('Più')}>
-                  <Ionicons name="add" size={24} color={colors.background} />
+                  <Ionicons name="add" size={24} color={colors.onAccent} />
                 </TouchableOpacity>
               </View>
               <Text style={styles.donateCreditsLabel}>{granelliWord(amount)}</Text>
@@ -102,10 +103,10 @@ export function DonateModal({ visible, balance, onClose, onDonate }: DonateModal
               accessibilityRole="button"
             >
               {donating ? (
-                <ActivityIndicator size="small" color={colors.background} />
+                <ActivityIndicator size="small" color={colors.onAccent} />
               ) : (
                 <>
-                  <Ionicons name="heart" size={20} color={colors.background} />
+                  <Ionicons name="heart" size={20} color={colors.onAccent} />
                   <Text style={styles.modalConfirmText}>{tt('Dona')}</Text>
                 </>
               )}

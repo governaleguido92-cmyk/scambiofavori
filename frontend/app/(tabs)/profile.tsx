@@ -20,7 +20,6 @@ import { ReferralModal } from '../../src/components/profile/ReferralModal';
 import { BioCard } from '../../src/components/profile/BioCard';
 import { SectionTitle } from '../../src/components/profile/SectionTitle';
 import { styles } from '../../src/styles/profile.styles';
-import { BrandLogo } from '../../src/components/BrandLogo';
 import { SUPPORTER_PURCHASE_ENABLED } from '../../src/utils/features';
 import { logger } from '../../src/utils/logger';
 import { notify } from '../../src/utils/notify';
@@ -31,6 +30,7 @@ import { useProfileData } from '../../src/hooks/useProfileData';
 import { useProfilePhoto } from '../../src/hooks/useProfilePhoto';
 import colors from '../../src/theme/colors';
 import { InfoButton, InfoLine, InfoSheet } from '../../src/components/InfoButton';
+import { ScreenHeader, HeaderIconButton } from '../../src/components/ScreenHeader';
 
 const SITE_URL = 'https://scambiofavori.it';
 
@@ -179,21 +179,10 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
-        <View style={styles.header}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <BrandLogo />
-            <Text style={styles.title}>{tt('Profilo')}</Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => router.push('/settings' as any)}
-            accessibilityRole="button"
-            accessibilityLabel={tt('Impostazioni')}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            data-testid="open-settings"
-          >
-            <Ionicons name="settings-outline" size={24} color={colors.white} />
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader
+          title={tt('Profilo')}
+          right={<HeaderIconButton icon="settings-outline" label={tt('Impostazioni')} onPress={() => router.push('/settings' as any)} testID="open-settings" />}
+        />
 
         {data.failed && (
           <Text style={styles.skillsHint} accessibilityLiveRegion="polite">
@@ -209,12 +198,12 @@ export default function ProfileScreen() {
             accessibilityLabel={tt('Apri il pannello di moderazione')}
             data-testid="open-moderation-panel"
           >
-            <Ionicons name="shield-checkmark" size={26} color={colors.background} />
+            <Ionicons name="shield-checkmark" size={26} color={colors.onAccent} />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.background, fontSize: 16, fontWeight: '800' }}>{tt('Pannello di moderazione')}</Text>
-              <Text style={{ color: colors.background, fontSize: 13 }}>{tt('Segnalazioni da gestire e account in revisione')}</Text>
+              <Text style={{ color: colors.onAccent, fontSize: 16, fontWeight: '800' }}>{tt('Pannello di moderazione')}</Text>
+              <Text style={{ color: colors.onAccent, fontSize: 13 }}>{tt('Segnalazioni da gestire e account in revisione')}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={22} color={colors.background} />
+            <Ionicons name="chevron-forward" size={22} color={colors.onAccent} />
           </TouchableOpacity>
         )}
 
@@ -269,13 +258,13 @@ export default function ProfileScreen() {
               </View>
             </View>
             <TouchableOpacity style={styles.donateButton} onPress={() => setShowDonate(true)} accessibilityRole="button" accessibilityLabel={tt('Dona al Fondo Solidarietà')}>
-              <Ionicons name="gift" size={20} color={colors.background} />
+              <Ionicons name="gift" size={20} color={colors.onAccent} />
               <Text style={styles.donateButtonText}>{tt('Dona')}</Text>
             </TouchableOpacity>
           </View>
           {balance < 0 && (
             <TouchableOpacity style={[styles.donateButton, { marginTop: 10, alignSelf: 'flex-start' }]} onPress={askFundGift} accessibilityRole="button" data-testid="ask-fund-gift">
-              <Ionicons name="hand-left" size={20} color={colors.background} />
+              <Ionicons name="hand-left" size={20} color={colors.onAccent} />
               <Text style={styles.donateButtonText}>{tt('Chiedi un dono al Fondo')}</Text>
             </TouchableOpacity>
           )}

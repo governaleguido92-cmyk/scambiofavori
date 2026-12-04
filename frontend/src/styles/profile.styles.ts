@@ -86,7 +86,7 @@ export const styles = StyleSheet.create({
     borderRadius: 10,
   },
   levelText: {
-    color: themeColors.background,
+    color: themeColors.onAccent,
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -339,7 +339,7 @@ export const styles = StyleSheet.create({
     gap: 6,
   },
   donateButtonText: {
-    color: themeColors.background,
+    color: themeColors.onAccent,
     fontWeight: '600',
   },
   referralCard: {
@@ -795,7 +795,7 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
   },
   addSkillsButtonText: {
-    color: themeColors.background,
+    color: themeColors.onAccent,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -1046,7 +1046,7 @@ export const styles = StyleSheet.create({
     borderRadius: 25,
   },
   badgeModalCloseText: {
-    color: themeColors.background,
+    color: themeColors.onAccent,
     fontSize: 16,
     fontWeight: 'bold',
   },

@@ -6,7 +6,6 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
@@ -16,6 +15,7 @@ import {
   Linking,
   Share,
 } from 'react-native';
+import { AppTextInput as TextInput } from '../../../src/components/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -41,12 +41,13 @@ import { goBackOrHome } from '../../../src/utils/navigation';
 import { buildShareText } from '../../../src/utils/shareFavor';
 import { useLiveRefresh } from '../../../src/hooks/useLiveRefresh';
 import { serverDate } from '../../../src/utils/serverDate';
-import themeColors from '../../../src/theme/colors';
+import themeColors, { isLightTheme } from '../../../src/theme/colors';
 import { InfoButton } from '../../../src/components/InfoButton';
 
 // Theme colors
 const colors = {
-  primary: themeColors.primaryDark,
+  // Fondo dei tuoi messaggi: nella versione chiara un oliva più chiaro, perché il testo è scuro
+  primary: isLightTheme ? themeColors.primaryLight : themeColors.primaryDark,
   primaryLight: themeColors.primary,
   accent: themeColors.accent,
   lime: themeColors.primary,
@@ -60,6 +61,7 @@ const colors = {
   error: themeColors.accent,
   warning: themeColors.accent,
   granelli: themeColors.primary,
+  onAccent: themeColors.onAccent,
 };
 
 export default function ChatScreen() {
@@ -363,7 +365,7 @@ export default function ChatScreen() {
             <TouchableOpacity onPress={() => openLocationInMaps(item.content)}>
               <View style={styles.locationMessage}>
                 <View style={styles.locationIcon}>
-                  <Ionicons name="location" size={20} color={colors.background} />
+                  <Ionicons name="location" size={20} color={colors.onAccent} />
                 </View>
                 <View style={styles.locationBody}>
                   <Text style={styles.locationTitle}>{tt('Posizione condivisa')}</Text>
@@ -504,9 +506,9 @@ export default function ChatScreen() {
                 data-testid="send-button"
               >
                 {sending ? (
-                  <ActivityIndicator size="small" color={colors.background} />
+                  <ActivityIndicator size="small" color={colors.onAccent} />
                 ) : (
-                  <Ionicons name="send" size={20} color={colors.background} />
+                  <Ionicons name="send" size={20} color={colors.onAccent} />
                 )}
               </TouchableOpacity>
             </View>
@@ -767,7 +769,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   avatarText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: 'bold',
   },
@@ -884,7 +886,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   alertButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 14,
     fontWeight: '600',
   },

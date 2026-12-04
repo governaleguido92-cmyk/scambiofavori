@@ -1,8 +1,9 @@
 """HTTP routes: favors."""
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from core import *  # noqa: F401,F403
 import trust
 import places
+from routers import availability_routes as availability
 
 api_router = APIRouter(prefix="/api")
 
@@ -359,7 +360,7 @@ async def get_favor(favor_id: str, current_user: User = Depends(get_current_user
     return Favor(**favor_doc)
 
 @api_router.post("/favors/accept", response_model=Favor, response_model_exclude={"qr_code"})
-async def accept_favor(data: FavorAccept, current_user: User = Depends(get_current_user)):
+async def accept_favor(request: Request, data: FavorAccept, current_user: User = Depends(get_current_user)):
     """Accept a favor (reveals exact location)"""
     favor_doc = await db.favors.find_one({"favor_id": data.favor_id}, {"_id": 0})
     if not favor_doc:
@@ -372,6 +373,10 @@ async def accept_favor(data: FavorAccept, current_user: User = Depends(get_curre
 
     if favor.creator_id in await get_blocked_user_ids(current_user.user_id):
         raise HTTPException(status_code=403, detail="Non puoi accettare i favori di questo utente")
+
+    # Le app nuove chiedono prima a chi ha pubblicato se il favore è ancora disponibile: si accetta dopo il suo «sì»
+    if favor.status == "active" and request.headers.get(availability.CLIENT_HEADER) == "1":
+        await availability.ensure_confirmed(current_user.user_id, favor)
 
     await trust.ensure_payer_has_free_granelli(favor, current_user.user_id, CURRENCY_NAME)
 

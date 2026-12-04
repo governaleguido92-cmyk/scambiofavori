@@ -10,15 +10,20 @@ import { ToastHost } from '../src/components/ToastHost';
 import { usePushNotifications } from '../src/hooks/usePushNotifications';
 import { MessagesProvider } from '../src/context/MessagesContext';
 import { I18nextProvider, useTranslation } from 'react-i18next';
-import { initI18n } from '../src/i18n';
-import i18n from '../src/i18n';
+import i18n, { initI18n } from '../src/i18n';
 import { installWebAlert } from '../src/utils/webAlert';
 import { installTextScaling, loadTextSize } from '../src/utils/textScale';
-import colors from '../src/theme/colors';
+import colors, { isLightTheme } from '../src/theme/colors';
+import { installErrorReporting } from '../src/utils/errorReport';
+import { AppErrorScreen } from '../src/components/AppErrorScreen';
 
+installErrorReporting();
 installWebAlert();
 installTextScaling();
 void loadTextSize();
+
+/** expo-router mostra questa schermata se una schermata va in errore. */
+export const ErrorBoundary = AppErrorScreen;
 
 function RootLayoutNav() {
   const { showLegalModal, acceptLegal, showOnboarding, completeOnboarding, user, token } = useAuth();
@@ -41,7 +46,7 @@ function RootLayoutNav() {
 
   return (
     <MessagesProvider token={token}>
-      <StatusBar style="light" />
+      <StatusBar style={isLightTheme ? 'dark' : 'light'} />
       {/* Global Offline Notice */}
       <OfflineNotice />
       {/* Non-blocking messages (replaces simple Alert.alert) */}

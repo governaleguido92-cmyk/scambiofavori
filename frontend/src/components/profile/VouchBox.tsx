@@ -80,6 +80,6 @@ const styles = StyleSheet.create({
   text: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
   button: { marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accent },
   buttonOff: { backgroundColor: colors.backgroundLight },
-  buttonText: { color: colors.background, fontSize: 13, fontWeight: '800' },
+  buttonText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
   buttonTextOff: { color: colors.textMuted },
 });

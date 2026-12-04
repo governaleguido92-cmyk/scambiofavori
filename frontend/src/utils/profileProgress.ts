@@ -79,7 +79,7 @@ export const describeRequirement = (requirement: BadgeRequirement | undefined): 
 };
 
 /** Valore medio delle recensioni (1-5) con una cifra decimale, o null senza recensioni. */
-export const averageReviewRating = (reviews: ReadonlyArray<{ rating: number }>): number | null => {
+export const averageReviewRating = (reviews: readonly { rating: number }[]): number | null => {
   if (reviews.length === 0) return null;
   const total = reviews.reduce((sum, review) => sum + review.rating, 0);
   return Math.round((total / reviews.length) * 10) / 10;

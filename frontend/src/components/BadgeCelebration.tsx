@@ -61,7 +61,7 @@ export function BadgeCelebration() {
           <View style={styles.card} data-testid="badge-celebration">
             <Text style={styles.kicker}>{tt('Nuovo badge!')}</Text>
             <View style={[styles.icon, { backgroundColor: badge.color }]}>
-              <Ionicons name={badgeIconName(badge.icon) as any} size={56} color={colors.background} />
+              <Ionicons name={badgeIconName(badge.icon) as any} size={56} color={colors.onAccent} />
             </View>
             <Text style={styles.name}>{tt(badge.name)}</Text>
             <Text style={styles.description}>{tt(badge.description)}</Text>
@@ -83,5 +83,5 @@ const styles = StyleSheet.create({
   name: { color: colors.textPrimary, fontSize: 22, fontWeight: '800', textAlign: 'center' },
   description: { color: colors.textSecondary, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   button: { backgroundColor: colors.accent, paddingVertical: 12, paddingHorizontal: 32, borderRadius: 999, marginTop: 8 },
-  buttonText: { color: colors.background, fontSize: 16, fontWeight: '800' },
+  buttonText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
 });

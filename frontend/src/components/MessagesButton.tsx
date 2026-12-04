@@ -59,5 +59,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: colors.background, fontSize: 10, fontWeight: '900' },
+  badgeText: { color: colors.onAccent, fontSize: 10, fontWeight: '900' },
 });

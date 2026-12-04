@@ -3,18 +3,17 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   ActivityIndicator,
-} from 'react-native';
+ Image } from 'react-native';
+import { AppTextInput as TextInput } from '../../src/components/AppTextInput';
 import { useRouter, Link, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'react-native';
 import { useAuth } from '../../src/context/AuthContext';
 import { api } from '../../src/services/api';
 import RegistrationOnboarding from '../../src/components/RegistrationOnboarding';
@@ -189,7 +188,7 @@ export default function RegisterScreen() {
                 data-testid="verify-code-button"
               >
                 {isLoading ? (
-                  <ActivityIndicator color={colors.background} />
+                  <ActivityIndicator color={colors.onAccent} />
                 ) : (
                   <Text style={styles.registerButtonText}>{tt('Verifica')}</Text>
                 )}
@@ -336,7 +335,7 @@ export default function RegisterScreen() {
               disabled={isLoading}
             >
               {isLoading ? (
-                <ActivityIndicator color={colors.background} />
+                <ActivityIndicator color={colors.onAccent} />
               ) : (
                 <Text style={styles.registerButtonText}>{tt('Registrati')}</Text>
               )}
@@ -430,7 +429,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   registerButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 18,
     fontWeight: 'bold',
   },

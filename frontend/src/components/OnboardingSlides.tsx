@@ -190,7 +190,7 @@ export default function OnboardingSlides({ visible, onComplete }: OnboardingSlid
             <Ionicons
               name={currentIndex === slides.length - 1 ? 'checkmark-circle' : 'arrow-forward'}
               size={24}
-              color={colors.background}
+              color={colors.onAccent}
             />
           </TouchableOpacity>
         </View>
@@ -315,6 +315,6 @@ const styles = StyleSheet.create({
   nextButtonText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: colors.background,
+    color: colors.onAccent,
   },
 });

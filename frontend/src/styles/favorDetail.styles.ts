@@ -164,7 +164,7 @@ export const styles = StyleSheet.create({
     borderRadius: 20,
   },
   retryPermissionText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -192,7 +192,7 @@ export const styles = StyleSheet.create({
     marginTop: 12,
   },
   scanQRButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -496,7 +496,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   submitReviewText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontWeight: '600',
   },
   actionsContainer: {
@@ -515,13 +515,13 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
     padding: 18,
     borderRadius: 16,
     gap: 10,
   },
   acceptButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 18,
     fontWeight: 'bold',
   },
@@ -535,7 +535,7 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
   completeButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 18,
     fontWeight: 'bold',
   },

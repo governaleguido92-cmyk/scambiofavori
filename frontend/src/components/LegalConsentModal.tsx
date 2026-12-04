@@ -143,7 +143,7 @@ export default function LegalConsentModal({ visible, onAccept }: LegalConsentMod
             disabled={!canProceed || loading}
           >
             {loading ? (
-              <ActivityIndicator color={colors.background} />
+              <ActivityIndicator color={colors.onAccent} />
             ) : (
               <>
                 <Text style={[styles.acceptButtonText, !canProceed && styles.acceptButtonTextDisabled]}>{tt('Accetto e Continuo')}</Text>
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   acceptButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: colors.background,
+    color: colors.onAccent,
   },
   acceptButtonTextDisabled: {
     color: colors.textPrimary,

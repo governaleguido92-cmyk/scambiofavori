@@ -122,10 +122,10 @@ export function SkillsModal({ visible, categories, selected, saving, onToggle, o
               accessibilityRole="button"
             >
               {saving ? (
-                <ActivityIndicator size="small" color={colors.background} />
+                <ActivityIndicator size="small" color={colors.onAccent} />
               ) : (
                 <>
-                  <Ionicons name="save" size={20} color={colors.background} />
+                  <Ionicons name="save" size={20} color={colors.onAccent} />
                   <Text style={styles.modalConfirmText}>{tt('Salva')}</Text>
                 </>
               )}

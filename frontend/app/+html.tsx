@@ -2,6 +2,12 @@
 import { ScrollViewStyleReset } from "expo-router/html";
 import type { PropsWithChildren } from "react";
 
+// Colori della pagina web prima che parta l'app: seguono la versione scura o chiara (EXPO_PUBLIC_THEME=light)
+const isLight = process.env.EXPO_PUBLIC_THEME === 'light';
+const pageBackground = isLight ? '#F6F4EC' : '#0C0E09';
+const fieldBackground = isLight ? '#FFFFFF' : '#171A10';
+const textColor = isLight ? '#1B1F12' : '#FFFFFF';
+
 export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="en" style={{ height: "100%" }}>
@@ -28,9 +34,9 @@ export default function Root({ children }: PropsWithChildren) {
               input:-webkit-autofill,
               input:-webkit-autofill:hover,
               input:-webkit-autofill:focus {
-                -webkit-box-shadow: 0 0 0 1000px #171A10 inset !important;
-                -webkit-text-fill-color: #FFFFFF !important;
-                caret-color: #FFFFFF;
+                -webkit-box-shadow: 0 0 0 1000px ${fieldBackground} inset !important;
+                -webkit-text-fill-color: ${textColor} !important;
+                caret-color: ${textColor};
                 transition: background-color 9999s ease-in-out 0s;
               }
             `,
@@ -41,7 +47,7 @@ export default function Root({ children }: PropsWithChildren) {
         style={{
           margin: 0,
           height: "100%",
-          backgroundColor: "#0C0E09",
+          backgroundColor: pageBackground,
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",

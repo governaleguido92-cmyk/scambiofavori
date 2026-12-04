@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppTextInput as TextInput } from '../AppTextInput';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../../theme/colors';
 import { tt } from '../../i18n/tt';
@@ -73,7 +74,7 @@ export function BioCard({ bio, onSave }: BioCardProps) {
                 <Text style={styles.cancelText}>{tt('Annulla')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.save, saving && styles.saveDisabled]} onPress={save} disabled={saving} accessibilityRole="button" data-testid="bio-save">
-                {saving ? <ActivityIndicator color={colors.background} /> : <Text style={styles.saveText}>{tt('Salva')}</Text>}
+                {saving ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.saveText}>{tt('Salva')}</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -99,5 +100,5 @@ const styles = StyleSheet.create({
   cancelText: { color: colors.textPrimary, fontWeight: '700' },
   save: { flex: 2, alignItems: 'center', paddingVertical: 12, borderRadius: 12, backgroundColor: colors.accent },
   saveDisabled: { opacity: 0.85 },
-  saveText: { color: colors.background, fontWeight: '800' },
+  saveText: { color: colors.onAccent, fontWeight: '800' },
 });

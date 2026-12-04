@@ -1,6 +1,7 @@
 import { PlacePicker } from './PlacePicker';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppTextInput as TextInput } from '../AppTextInput';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api, NeighborhoodEvent } from '../../services/api';
@@ -12,12 +13,13 @@ import { buildStart, dayLabel, EVENT_DAY_OPTIONS, EVENT_HOUR_OPTIONS, formatEven
 import { modalAnimation } from '../../utils/reducedMotion';
 import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
 import { InfoButton } from '../InfoButton';
+import { openContact } from '../../utils/openContact';
 
 const TITLE_MAX = 60;
 const PLACE_MAX = 60;
 const DESCRIPTION_MAX = 200;
 
-const KINDS: ReadonlyArray<{ key: 'evento' | 'ritrovo'; emoji: string; label: string; hint: string }> = [
+const KINDS: readonly { key: 'evento' | 'ritrovo'; emoji: string; label: string; hint: string }[] = [
   { key: 'evento', emoji: '🎉', label: 'Evento', hint: 'Una sagra, una pulizia, un torneo' },
   { key: 'ritrovo', emoji: '☕', label: 'Ritrovo', hint: 'Un caffè, una passeggiata, quattro chiacchiere' },
 ];
@@ -177,6 +179,17 @@ export function EventsTab({ token, composeSignal }: { token: string | null; comp
               <View style={styles.footer}>
                 <Text style={styles.count}>{tx('{0} partecipanti', [event.attendees])}</Text>
                 {!event.mine && (
+                  <View style={styles.footerActions}>
+                  <TouchableOpacity
+                    style={styles.contactButton}
+                    onPress={() => openContact('event', event.event_id, token, router)}
+                    accessibilityRole="button"
+                    accessibilityLabel={tx('Scrivi a {0}', [event.author_name])}
+                    data-testid={`event-contact-${event.event_id}`}
+                  >
+                    <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.accent} />
+                    <Text style={styles.contactText}>{tt('Scrivi')}</Text>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.goButton, event.going && styles.goButtonOn]}
                     onPress={() => toggleGoing(event)}
@@ -184,9 +197,10 @@ export function EventsTab({ token, composeSignal }: { token: string | null; comp
                     accessibilityState={{ selected: event.going }}
                     data-testid={`event-go-${event.event_id}`}
                   >
-                    <Ionicons name={event.going ? 'checkmark-circle' : 'add-circle-outline'} size={16} color={colors.background} />
+                    <Ionicons name={event.going ? 'checkmark-circle' : 'add-circle-outline'} size={16} color={colors.onAccent} />
                     <Text style={[styles.goText, event.going && styles.goTextOn]}>{event.going ? tt('Ci vado!') : tt('Ci vado')}</Text>
                   </TouchableOpacity>
+                  </View>
                 )}
               </View>
             </View>
@@ -203,7 +217,7 @@ export function EventsTab({ token, composeSignal }: { token: string | null; comp
       </ScrollView>
 
       <TouchableOpacity style={styles.fab} onPress={() => setComposerOpen(true)} accessibilityRole="button" data-testid="create-event">
-        <Ionicons name="add" size={22} color={colors.background} />
+        <Ionicons name="add" size={22} color={colors.onAccent} />
         <Text style={styles.fabText}>{tt('Organizza')}</Text>
       </TouchableOpacity>
 
@@ -253,7 +267,7 @@ export function EventsTab({ token, composeSignal }: { token: string | null; comp
                 <Text style={styles.cancelText}>{tt('Annulla')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.publish, !canPublish && styles.publishDisabled]} onPress={publish} disabled={!canPublish} accessibilityRole="button" data-testid="event-submit">
-                {sending ? <ActivityIndicator color={colors.background} /> : <Text style={styles.publishText}>{tt('Pubblica')}</Text>}
+                {sending ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.publishText}>{tt('Pubblica')}</Text>}
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -282,12 +296,15 @@ const styles = StyleSheet.create({
   description: { color: colors.textPrimary, fontSize: 14, lineHeight: 19, marginTop: 2 },
   meta: { color: colors.textMuted, fontSize: 11.5, marginTop: 2 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 12 },
+  footerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  contactButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.accent },
+  contactText: { color: colors.accent, fontSize: 13, fontWeight: '800' },
   count: { color: colors.textSecondary, fontSize: 13 },
   goButton: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.accent, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, opacity: 0.85 },
   goButtonOn: { backgroundColor: colors.lime, opacity: 1 },
   goText: { color: colors.white, fontSize: 13.5, fontWeight: '800' },
   // sul verde oliva (già «Ci vado!») il testo scuro si legge meglio del bianco
-  goTextOn: { color: colors.background },
+  goTextOn: { color: colors.onAccent },
   empty: { alignItems: 'center', gap: 8, marginTop: 40, paddingHorizontal: 24 },
   emptyTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '800' },
   emptyText: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, textAlign: 'center' },

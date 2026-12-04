@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
   },
   clusterText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 13,
     fontWeight: '900',
   },

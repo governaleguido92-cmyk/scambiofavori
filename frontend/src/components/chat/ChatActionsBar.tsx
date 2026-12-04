@@ -41,7 +41,7 @@ export function ChatActionsMenu({ open, sendingLocation, onMeetingPoint, onLocat
     <View style={styles.menu}>
       <TouchableOpacity style={styles.item} onPress={onMeetingPoint} accessibilityRole="button" accessibilityLabel={tt('Punto d\'incontro')}>
         <View style={styles.itemIcon}>
-          <Ionicons name="people" size={18} color={colors.background} />
+          <Ionicons name="people" size={18} color={colors.onAccent} />
         </View>
         <View style={styles.itemBody}>
           <Text style={styles.itemTitle}>{tt('Punto d\'incontro')}</Text>
@@ -57,7 +57,7 @@ export function ChatActionsMenu({ open, sendingLocation, onMeetingPoint, onLocat
         data-testid="send-location-button"
       >
         <View style={styles.itemIcon}>
-          {sendingLocation ? <ActivityIndicator size="small" color={colors.background} /> : <Ionicons name="location" size={18} color={colors.background} />}
+          {sendingLocation ? <ActivityIndicator size="small" color={colors.onAccent} /> : <Ionicons name="location" size={18} color={colors.onAccent} />}
         </View>
         <View style={styles.itemBody}>
           <Text style={styles.itemTitle}>{tt('La mia posizione')}</Text>

@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type TextSize = 'normal' | 'large' | 'xlarge';
 
-export const TEXT_SIZES: ReadonlyArray<{ key: TextSize; scale: number; label: string }> = [
+export const TEXT_SIZES: readonly { key: TextSize; scale: number; label: string }[] = [
   { key: 'normal', scale: 1, label: 'Normale' },
   { key: 'large', scale: 1.15, label: 'Grande' },
   { key: 'xlarge', scale: 1.3, label: 'Molto grande' },

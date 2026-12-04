@@ -64,7 +64,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.background,
   },
   notificationBadgeText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -249,7 +249,7 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
   },
   typeButtonTextActive: {
-    color: colors.background,
+    color: colors.onAccent,
     fontWeight: '700',
   },
   categoriesContainer: {
@@ -283,7 +283,7 @@ export const styles = StyleSheet.create({
     fontWeight: '500',
   },
   categoryChipTextActive: {
-    color: colors.background,
+    color: colors.onAccent,
     fontWeight: '700',
   },
   loadingContainer: {
@@ -516,7 +516,7 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.lime,
   },
   ownBadgeText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.5,

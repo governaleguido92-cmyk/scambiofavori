@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppTextInput as TextInput } from '../AppTextInput';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../../theme/colors';
 import { api, PlaceSuggestion } from '../../services/api';
@@ -20,7 +21,7 @@ const MIN_QUERY_LENGTH = 2;
 const RADIUS_KM = 20;
 
 /** Categorie di luoghi da proporre: la chiave è quella del server, l'etichetta è quella che leggono i vicini. */
-const CATEGORIES: ReadonlyArray<{ key: string; emoji: string; label: string }> = [
+const CATEGORIES: readonly { key: string; emoji: string; label: string }[] = [
   { key: 'square', emoji: '🏛️', label: 'Piazza' },
   { key: 'bar', emoji: '☕', label: 'Bar' },
   { key: 'park', emoji: '🌳', label: 'Parco' },

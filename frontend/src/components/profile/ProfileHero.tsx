@@ -1,6 +1,7 @@
 import { avatarColors } from '../../utils/avatarColor';
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Image, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Image, ActivityIndicator, StyleSheet } from 'react-native';
+import { AppTextInput as TextInput } from '../AppTextInput';
 import { Ionicons } from '@expo/vector-icons';
 import { getImageUrl, User } from '../../services/api';
 import { SupporterProfileBorder, SupporterBadge } from '../SupporterBadge';

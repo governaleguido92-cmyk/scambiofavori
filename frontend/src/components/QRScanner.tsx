@@ -29,7 +29,7 @@ const _noop = () => [{ granted: false }, async () => ({ granted: false })] as co
 const _activeHook = useCameraPermissionsHook ?? _noop;
 
 export function useQRPermissions() {
-  // eslint-disable-next-line react-hooks/rules-of-hooks
+   
   return _activeHook();
 }
 

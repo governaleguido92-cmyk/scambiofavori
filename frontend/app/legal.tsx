@@ -1,37 +1,18 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Linking,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../src/theme/colors';
-import { BrandLogo } from '../src/components/BrandLogo';
 import { goBackOrHome } from '../src/utils/navigation';
-import { HEADER_ICON_HIT_SLOP } from '../src/utils/touch';
-import { tt } from '../src/i18n/tt';
+import { ScreenHeader } from '../src/components/ScreenHeader';
 
 export default function LegalScreen() {
   const router = useRouter();
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <TouchableOpacity style={styles.backButton} onPress={() => goBackOrHome(router)} hitSlop={HEADER_ICON_HIT_SLOP} accessibilityRole="button" accessibilityLabel={tt('Indietro')}>
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <BrandLogo />
-        </View>
-        <Text style={styles.headerTitle}>Note Legali</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title="Note Legali" onBack={() => goBackOrHome(router)} />
 
       <ScrollView 
         style={styles.content}

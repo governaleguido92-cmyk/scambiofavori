@@ -114,7 +114,7 @@ export default function TabsLayout() {
         options={{
           title: tt('I Miei'),
           tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.background, fontWeight: '900' },
+          tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.onAccent, fontWeight: '900' },
           tabBarIcon: ({ color, size }) => (
             <Ionicons name={hasStarted ? 'heart-half' : 'lock-closed'} size={size} color={color} />
           ),
@@ -130,7 +130,7 @@ export default function TabsLayout() {
         }}
       />
       {/* Pagine che si aprono dentro l'app ma tengono sempre visibile la barra in basso (Home, Mappa, Crea, I Miei, Profilo) */}
-      {['favor/[id]', 'vicino/[id]', 'chat/[favorId]', 'conversations', 'quartiere', 'notifications', 'moderazione'].map((name) => (
+      {['favor/[id]', 'vicino/[id]', 'chat/[favorId]', 'contact/[id]', 'conversations', 'quartiere', 'notifications', 'moderazione'].map((name) => (
         <Tabs.Screen key={name} name={name} options={{ href: null, tabBarHideOnKeyboard: true }} />
       ))}
     </Tabs>

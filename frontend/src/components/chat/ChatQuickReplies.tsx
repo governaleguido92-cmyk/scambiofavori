@@ -10,7 +10,7 @@ export interface QuickReply {
   prefill: boolean;
 }
 
-export const QUICK_REPLIES: ReadonlyArray<QuickReply> = [
+export const QUICK_REPLIES: readonly QuickReply[] = [
   { text: 'Sono arrivato', prefill: false },
   { text: 'Arrivo tra 10 minuti', prefill: false },
   { text: 'Ci vediamo alle ', prefill: true },

@@ -41,7 +41,7 @@ export function StartGate({ area }: StartGateProps) {
           accessibilityRole="button"
           data-testid="start-gate-create"
         >
-          <Ionicons name="add-circle" size={20} color={colors.background} />
+          <Ionicons name="add-circle" size={20} color={colors.onAccent} />
           <Text style={styles.primaryText}>{tt('Pubblica un favore')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'stretch', maxWidth: 360,
     minHeight: 52, borderRadius: 14, backgroundColor: colors.accent,
   },
-  primaryText: { color: colors.background, fontSize: 16, fontWeight: '800' },
+  primaryText: { color: colors.onAccent, fontSize: 16, fontWeight: '800' },
   secondary: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'stretch', maxWidth: 360,
     minHeight: 52, borderRadius: 14, backgroundColor: colors.backgroundCard, borderWidth: 1, borderColor: colors.border,

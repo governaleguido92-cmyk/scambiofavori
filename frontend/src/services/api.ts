@@ -68,13 +68,13 @@ export interface PublicProfile {
   name: string;
   picture?: string | null;
   title: string;
-  badge_details: Array<{ id: string; name: string; icon: string; color: string }>;
+  badge_details: { id: string; name: string; icon: string; color: string }[];
   skills: string[];
   average_rating: number;
   total_favors_given: number;
   total_favors_received: number;
   reviews_count: number;
-  recent_reviews: Array<{ reviewer_name: string; rating: number; comment?: string | null; created_at: string }>;
+  recent_reviews: { reviewer_name: string; rating: number; comment?: string | null; created_at: string }[];
   member_since: string | null;
   phone_verified: boolean;
   identity_verified: boolean;
@@ -144,6 +144,49 @@ export interface AreaMessage {
   /** Distanza approssimata in km (arrotondata ai 5 km); null per i propri messaggi. */
   distance_km: number | null;
   off_app_contact: boolean;
+  /** Se è una risposta: il messaggio originale (id) e un'anteprima del suo testo. */
+  reply_to?: string | null;
+  reply_preview?: { author_name: string; content: string } | null;
+}
+
+/** Conversazione privata nata da un avviso o da un evento del quartiere. */
+export interface ContactThread {
+  thread_id: string;
+  kind: 'notice' | 'event';
+  ref_id: string;
+  ref_title: string;
+  other_id: string;
+  other_name: string;
+}
+
+export interface ContactSummary extends ContactThread {
+  last_message: string | null;
+  last_message_at: string;
+  unread: boolean;
+}
+
+export interface ContactMessage {
+  message_id: string;
+  content: string;
+  created_at: string;
+  mine: boolean;
+  sender_name: string;
+}
+
+export type AvailabilityStatus = 'none' | 'pending' | 'yes' | 'no';
+
+export interface AvailabilityAnswer {
+  status: AvailabilityStatus;
+  check_id?: string;
+}
+
+/** Una domanda «è ancora disponibile?» che aspetta la risposta di chi ha pubblicato il favore. */
+export interface PendingAvailability {
+  check_id: string;
+  favor_id: string;
+  favor_title: string;
+  asker_name: string;
+  created_at: string;
 }
 
 export interface WeatherDay {
@@ -369,8 +412,8 @@ export interface Notification {
 export interface PattoContent {
   title: string;
   subtitle: string;
-  encouraged: Array<{ title: string; icon: string; description: string }>;
-  forbidden: Array<{ title: string; icon: string; description: string }>;
+  encouraged: { title: string; icon: string; description: string }[];
+  forbidden: { title: string; icon: string; description: string }[];
   currency_explanation: {
     name: string;
     symbol: string;
@@ -451,6 +494,8 @@ const getHeaders = (token?: string) => {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'Bypass-Tunnel-Reminder': 'true', // Required for localtunnel
+    // Dice al server che questa app sa chiedere «è ancora disponibile?» prima di accettare un favore
+    'X-Availability-Check': '1',
   };
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
@@ -1028,11 +1073,68 @@ export const api = {
     return handleResponse(response);
   },
 
-  postAreaChat: async (content: string, token: string): Promise<{ message_id: string }> => {
+  postAreaChat: async (content: string, token: string, replyTo?: string): Promise<{ message_id: string }> => {
     const response = await fetch(`${API_URL}/api/area-chat`, {
       method: 'POST',
       headers: getHeaders(token),
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    });
+    return handleResponse(response);
+  },
+
+  /** Quante risposte nuove hai nel quartiere (il numero sull'icona della casa). */
+  getAreaUnread: async (token: string): Promise<{ count: number }> => {
+    const response = await fetch(`${API_URL}/api/area-chat/unread`, { headers: getHeaders(token) });
+    return handleResponse(response);
+  },
+
+  markAreaSeen: async (token: string): Promise<{ ok: boolean }> => {
+    const response = await fetch(`${API_URL}/api/area-chat/seen`, { method: 'POST', headers: getHeaders(token), body: JSON.stringify({}) });
+    return handleResponse(response);
+  },
+
+  // Contatto privato da un avviso o da un evento
+  openContact: async (kind: 'notice' | 'event', refId: string, token: string): Promise<ContactThread> => {
+    const response = await fetch(`${API_URL}/api/contacts`, { method: 'POST', headers: getHeaders(token), body: JSON.stringify({ kind, ref_id: refId }) });
+    return handleResponse(response);
+  },
+
+  getContacts: async (token: string): Promise<{ threads: ContactSummary[] }> => {
+    const response = await fetch(`${API_URL}/api/contacts`, { headers: getHeaders(token) });
+    return handleResponse(response);
+  },
+
+  getContact: async (threadId: string, token: string): Promise<{ thread: ContactThread; messages: ContactMessage[] }> => {
+    const response = await fetch(`${API_URL}/api/contacts/${threadId}`, { headers: getHeaders(token) });
+    return handleResponse(response);
+  },
+
+  sendContactMessage: async (threadId: string, content: string, token: string): Promise<{ message_id: string }> => {
+    const response = await fetch(`${API_URL}/api/contacts/${threadId}/messages`, { method: 'POST', headers: getHeaders(token), body: JSON.stringify({ content }) });
+    return handleResponse(response);
+  },
+
+  // «Il favore è ancora disponibile?»
+  askAvailability: async (favorId: string, token: string): Promise<AvailabilityAnswer> => {
+    const response = await fetch(`${API_URL}/api/favors/${favorId}/availability`, { method: 'POST', headers: getHeaders(token), body: JSON.stringify({}) });
+    return handleResponse(response);
+  },
+
+  getAvailability: async (favorId: string, token: string): Promise<AvailabilityAnswer> => {
+    const response = await fetch(`${API_URL}/api/favors/${favorId}/availability`, { headers: getHeaders(token) });
+    return handleResponse(response);
+  },
+
+  getPendingAvailability: async (token: string): Promise<{ checks: PendingAvailability[] }> => {
+    const response = await fetch(`${API_URL}/api/availability/pending`, { headers: getHeaders(token) });
+    return handleResponse(response);
+  },
+
+  answerAvailability: async (checkId: string, available: boolean, token: string): Promise<{ status: AvailabilityStatus }> => {
+    const response = await fetch(`${API_URL}/api/availability/${checkId}/answer`, {
+      method: 'POST',
+      headers: getHeaders(token),
+      body: JSON.stringify({ available }),
     });
     return handleResponse(response);
   },
@@ -1303,7 +1405,7 @@ export const api = {
     return handleResponse(response);
   },
 
-  getBlockedUsers: async (token: string): Promise<{ blocked_users: Array<{ user_id: string; name: string; title: string }> }> => {
+  getBlockedUsers: async (token: string): Promise<{ blocked_users: { user_id: string; name: string; title: string }[] }> => {
     const response = await fetch(`${API_URL}/api/users/blocked`, {
       headers: getHeaders(token),
     });
@@ -1323,7 +1425,7 @@ export const api = {
 
   getProfileCompletion: async (token: string): Promise<{
     percentage: number;
-    items: Array<{ id: string; label: string; completed: boolean; points: number }>;
+    items: { id: string; label: string; completed: boolean; points: number }[];
     completed_count: number;
     total_count: number;
     badge_earned: boolean;
