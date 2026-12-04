@@ -3,6 +3,7 @@ import { getConfirmationPosition } from '../utils/confirmPosition';
 
 // Production backend URL from environment variable
 const API_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+const QR_REQUEST_TIMEOUT_MS = 15000;
 
 if (!API_URL) {
   console.error('EXPO_PUBLIC_BACKEND_URL is not set!');
@@ -1232,10 +1233,21 @@ export const api = {
     favor_title: string;
     instructions: string;
   }> => {
-    const response = await fetch(`${API_URL}/api/favors/${favorId}/qr-image`, {
-      headers: getHeaders(token),
-    });
-    return handleResponse(response);
+    // Se il server non risponde, dopo qualche secondo si mostra un errore con «Riprova» invece di un'attesa infinita
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), QR_REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${API_URL}/api/favors/${favorId}/qr-image`, {
+        headers: getHeaders(token),
+        signal: controller.signal,
+      });
+      return await handleResponse(response);
+    } catch (error: any) {
+      if (error?.name === 'AbortError') throw new Error('Il server ci mette troppo a rispondere. Riprova tra poco.');
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   },
 
   verifyAndCompleteQR: async (favorId: string, scannedCode: string, token: string): Promise<{

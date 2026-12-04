@@ -110,6 +110,13 @@ export default function FavorDetailScreen() {
   useEffect(() => { void refreshAvailability(); }, [refreshAvailability]);
   useLiveRefresh(() => (availability.status === 'pending' ? refreshAvailability() : undefined), 4000);
 
+  // Lo schermo resta in memoria tra un favore e l'altro: a ogni favore nuovo si riparte da pulsanti liberi e finestre chiuse
+  useEffect(() => {
+    setActionLoading(false);
+    setAsking(false);
+    setShowQRModal(false);
+  }, [id]);
+
   useEffect(() => {
     let mounted = true;
     
@@ -239,13 +246,14 @@ export default function FavorDetailScreen() {
   };
 
   // Chi arriva dalla chat o da "I Miei" con ?qr=show / ?qr=scan trova subito il QR da mostrare o la fotocamera
-  const qrIntentHandled = useRef(false);
+  const qrIntentHandled = useRef<string | null>(null);
+  const qrIntentKey = `${id}:${qrIntent ?? ''}`;
   useEffect(() => {
-    if (qrIntentHandled.current || !favor || !user || !qrIntent || favor.status !== 'accepted') return;
-    qrIntentHandled.current = true;
+    if (qrIntentHandled.current === qrIntentKey || !favor || !user || !qrIntent || favor.status !== 'accepted') return;
+    qrIntentHandled.current = qrIntentKey;
     if (qrIntent === 'show' && canViewQR()) loadQRCode();
     if (qrIntent === 'scan' && canScanQR()) openScanner();
-  }, [favor, user, qrIntent]);
+  }, [favor, user, qrIntent, qrIntentKey]);
 
   // Mentre il QR è sul telefono, si controlla ogni 3 secondi se l'altra persona lo ha scansionato
   useEffect(() => {
@@ -267,16 +275,25 @@ export default function FavorDetailScreen() {
   const [qrImage, setQrImage] = useState<string | null>(null);
   const [qrInstructions, setQrInstructions] = useState<string>('');
 
+  const [qrState, setQrState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [qrError, setQrError] = useState('');
+
   const loadQRCode = async () => {
     if (!token || !favor) return;
+    // La finestra si apre subito: così si vede cosa succede, invece di un pulsante che non risponde
+    setQrState('loading');
+    setQrError('');
+    setQrImage(null);
+    setShowQRModal(true);
     try {
       const data = await api.getFavorQR(favor.favor_id, token);
       setQrCode(data.qr_code);
       setQrImage(data.qr_image);
       setQrInstructions(data.instructions);
-      setShowQRModal(true);
+      setQrState('ready');
     } catch (error: any) {
-      notify(tt('Errore'), error.message);
+      setQrError(error?.message || tt('Impossibile caricare il QR'));
+      setQrState('error');
     }
   };
 
@@ -398,6 +415,8 @@ export default function FavorDetailScreen() {
               if (!openPhoneVerificationIfNeeded(error, router)) {
                 showRefusal(t('common.error'), error.message || t('favor.errorAccept'), tt('Ho capito'));
               }
+            } finally {
+              // Anche dopo il successo: lo schermo dei dettagli resta in memoria e il favore dopo non deve trovare il pulsante bloccato
               setActionLoading(false);
             }
           },
@@ -911,15 +930,31 @@ export default function FavorDetailScreen() {
             </Text>
             
             <View style={styles.qrCodeBox}>
-              {qrImage ? (
-                <Image 
-                  source={{ uri: qrImage }} 
+              {qrState === 'loading' && (
+                <View style={local.qrPlaceholder}>
+                  <ActivityIndicator size="large" color={colors.primary} />
+                  <Text style={local.qrPlaceholderText}>{tt('Sto preparando il QR…')}</Text>
+                </View>
+              )}
+              {qrState === 'error' && (
+                <View style={local.qrPlaceholder} accessibilityLiveRegion="polite">
+                  <Ionicons name="alert-circle-outline" size={48} color={colors.accent} />
+                  <Text style={local.qrPlaceholderText}>{qrError}</Text>
+                  <TouchableOpacity style={local.qrRetry} onPress={loadQRCode} accessibilityRole="button" data-testid="qr-retry">
+                    <Text style={local.qrRetryText}>{tt('Riprova')}</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+              {qrState === 'ready' && (qrImage ? (
+                <Image
+                  source={{ uri: qrImage }}
                   style={styles.qrCodeImage}
                   resizeMode="contain"
+                  onError={() => { setQrError(tt('Il QR non si è caricato bene.')); setQrState('error'); }}
                 />
               ) : (
                 <Ionicons name="qr-code" size={120} color={colors.primary} />
-              )}
+              ))}
             </View>
             
             <View style={styles.qrCodeInfo}>
@@ -1035,6 +1070,10 @@ export default function FavorDetailScreen() {
 }
 
 const local = StyleSheet.create({
+  qrPlaceholder: { width: 200, height: 200, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  qrPlaceholderText: { color: colors.textSecondary, fontSize: 13, textAlign: 'center' },
+  qrRetry: { paddingVertical: 8, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.accent },
+  qrRetryText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
   flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 24, gap: 12 },
   authorRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
