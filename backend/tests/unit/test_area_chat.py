@@ -42,10 +42,51 @@ async def test_user_without_an_open_favor_cannot_read_or_write(client, app_db):
     assert (await client.get(URL, headers=auth("me"))).status_code == 403
 
 
-async def test_completed_favor_does_not_give_access(client, app_db):
+async def test_completed_favor_keeps_the_neighborhood_open(client, app_db):
+    """Chi ha concluso almeno un favore scrive nel quartiere anche senza un favore in corso."""
     await people(app_db, "me")
     await app_db.favors.insert_one(open_favor("f1", "me", status="completed"))
+    assert (await say(client, "me", "Ciao a tutti")).status_code == 200
+    assert [m["content"] for m in await read(client, "me")] == ["Ciao a tutti"]
+
+
+async def test_helper_who_completed_a_favor_can_enter(client, app_db):
+    await people(app_db, "creator", "helper")
+    await app_db.favors.insert_one(make_favor("f1", status="completed", approximate_latitude=LAT, approximate_longitude=LON))
+    assert (await say(client, "helper", "Grazie a tutti")).status_code == 200
+
+
+async def test_cancelled_favor_does_not_give_access(client, app_db):
+    await people(app_db, "me")
+    await app_db.favors.insert_one(open_favor("f1", "me", status="cancelled"))
     assert (await say(client, "me", "Ciao a tutti")).status_code == 403
+
+
+async def test_completed_favor_without_a_position_does_not_give_access(client, app_db):
+    """Senza la posizione del favore non si può calcolare il raggio di 15 km."""
+    await people(app_db, "me")
+    await app_db.favors.insert_one(open_favor("f1", "me", status="completed", approximate_latitude=None, approximate_longitude=None))
+    assert (await say(client, "me", "Ciao a tutti")).status_code == 403
+
+
+async def test_radius_follows_the_completed_favor(client, app_db):
+    """Dopo aver concluso un favore si vedono i vicini entro 15 km da dove era quel favore."""
+    await people(app_db, "anna", "marco", "luca")
+    await app_db.favors.insert_many([
+        open_favor("f1", "anna", status="completed"), open_favor("f2", "marco", km=12), open_favor("f3", "luca", km=25),
+    ])
+    await say(client, "marco", "Serve una mano con la spesa")
+    await say(client, "luca", "Messaggio da lontano")
+
+    assert [m["content"] for m in await read(client, "anna")] == ["Serve una mano con la spesa"]
+
+
+async def test_denied_access_still_says_active_favor(client, app_db):
+    """Le app già installate riconoscono il rifiuto da questa frase: non va cambiata."""
+    await people(app_db, "me")
+    response = await client.get(URL, headers=auth("me"))
+    assert response.status_code == 403
+    assert "favore attivo" in response.json()["detail"]
 
 
 async def test_helper_with_an_accepted_favor_can_enter(client, app_db):

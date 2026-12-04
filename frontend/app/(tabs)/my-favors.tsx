@@ -30,6 +30,7 @@ import { roleText, statusOf } from '../../src/utils/favorLabels';
 import { editFavorRoute } from '../../src/utils/favorActions';
 import { StartGate } from '../../src/components/StartGate';
 import { useHasStarted } from '../../src/hooks/useHasStarted';
+import { InfoButton } from '../../src/components/InfoButton';
 
 const TAB_ORDER: ReadonlyArray<MyFavorTab> = ['ongoing', 'published', 'closed'];
 
@@ -74,17 +75,10 @@ function EmptyState({ tab, onCreate, onBrowse }: EmptyProps) {
       : tab === 'published'
       ? tt('Non hai favori pubblicati')
       : tt('Ancora nessun favore concluso');
-  const hint =
-    tab === 'ongoing'
-      ? tt('Quando accetti un favore, o qualcuno accetta il tuo, compare qui.')
-      : tab === 'published'
-      ? tt('Pubblica un favore da donare o da ricevere: i tuoi vicini lo vedranno subito.')
-      : tt('I favori finiti restano qui, per ricordare quanto aiuto avete scambiato.');
   return (
     <View style={styles.emptyContainer}>
       <Ionicons name="heart-outline" size={56} color={colors.textMuted} />
       <Text style={styles.emptyText}>{text}</Text>
-      <Text style={styles.emptySubtext}>{hint}</Text>
       {tab === 'published' && (
         <TouchableOpacity style={styles.primaryButton} onPress={onCreate} accessibilityRole="button">
           <Ionicons name="add-circle" size={20} color={colors.background} />
@@ -338,9 +332,13 @@ function MyFavorsScreen() {
             tab === 'ongoing' && visible.length > 0 ? (
               <View style={styles.qrNote}>
                 <Ionicons name="qr-code" size={16} color={colors.lime} />
-                <Text style={styles.hint}>
-                  {tx('A favore finito chi riceve mostra il QR e chi ha aiutato lo scansiona: così i {0} passano a chi ha aiutato.', [CURRENCY_NAME])}
-                </Text>
+                <Text style={styles.hint}>{tt('Come si conclude un favore')}</Text>
+                <InfoButton
+                  title="Come si conclude un favore"
+                  lines={[{ text: tx('A favore finito chi riceve mostra il QR e chi ha aiutato lo scansiona: così i {0} passano a chi ha aiutato.', [CURRENCY_NAME]) }]}
+                  size={18}
+                  testID="qr-info"
+                />
               </View>
             ) : null
           }
@@ -443,7 +441,6 @@ const styles = StyleSheet.create({
   dangerText: { color: colors.error },
   emptyContainer: { alignItems: 'center', paddingTop: 48, paddingHorizontal: 12, gap: 8 },
   emptyText: { color: colors.textPrimary, fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  emptySubtext: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, textAlign: 'center', marginBottom: 8 },
 });
 
 /** Si apre solo dopo il primo favore pubblicato o accettato. */

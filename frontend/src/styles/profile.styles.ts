@@ -268,6 +268,17 @@ export const styles = StyleSheet.create({
     color: themeColors.white,
     marginBottom: 12,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  sectionTitleInline: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: themeColors.white,
+  },
   badgeCard: {
     backgroundColor: themeColors.backgroundCard,
     borderRadius: 12,
@@ -330,12 +341,6 @@ export const styles = StyleSheet.create({
   donateButtonText: {
     color: themeColors.background,
     fontWeight: '600',
-  },
-  fundDescription: {
-    color: themeColors.textMuted,
-    fontSize: 12,
-    marginTop: 8,
-    textAlign: 'center',
   },
   referralCard: {
     backgroundColor: themeColors.backgroundCard,

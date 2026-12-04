@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, Modal, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  View, Text, TextInput, TouchableOpacity, Modal, StyleSheet, ActivityIndicator, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../../theme/colors';
@@ -10,6 +10,7 @@ import { PLACE_MAX, WHEN_MAX } from '../../utils/meetingPoint';
 import { PLACE_CATEGORIES, emojiForCategory, formatPlaceDistance, placeLabel } from '../../utils/placeCategories';
 import { usePlaceSearch } from '../../hooks/usePlaceSearch';
 import type { PlaceSuggestion } from '../../services/api';
+import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
 
 const WHEN_CHOICES: readonly string[] = ['Adesso', 'Oggi alle ', 'Domani alle '];
 const MIN_SEARCH_LENGTH = 3;
@@ -90,7 +91,7 @@ export function MeetingPointModal({ visible, sending, error, favorId, token, onC
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardSheetBackdrop style={styles.overlay}>
         <View style={styles.card}>
           <View style={styles.header}>
             <Text style={styles.title}>{tt('Punto d\'incontro')}</Text>
@@ -231,7 +232,7 @@ export function MeetingPointModal({ visible, sending, error, favorId, token, onC
             )}
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSheetBackdrop>
     </Modal>
   );
 }

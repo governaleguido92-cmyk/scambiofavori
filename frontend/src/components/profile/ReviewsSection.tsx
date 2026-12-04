@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { styles } from '../../styles/profile.styles';
 import { tt, tx } from '../../i18n/tt';
@@ -17,7 +17,8 @@ export interface ReceivedReview {
   public_thanks?: string | null;
 }
 
-const VISIBLE_REVIEWS = 5;
+const COLLAPSED_REVIEWS = 2;
+const EXPANDED_REVIEWS = 10;
 
 interface ReviewsSectionProps {
   reviews: ReceivedReview[];
@@ -27,6 +28,9 @@ interface ReviewsSectionProps {
 export function ReviewsSection({ reviews }: ReviewsSectionProps) {
   const locale = i18n.language === 'en' ? 'en-GB' : 'it-IT';
   const average = averageReviewRating(reviews);
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? EXPANDED_REVIEWS : COLLAPSED_REVIEWS;
+  const hidden = Math.min(reviews.length, EXPANDED_REVIEWS) - shown;
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
@@ -45,7 +49,7 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
 
       {reviews.length > 0 ? (
         <View style={styles.reviewsList}>
-          {reviews.slice(0, VISIBLE_REVIEWS).map((review) => (
+          {reviews.slice(0, shown).map((review) => (
             <View key={review.review_id} style={styles.reviewCard}>
               <View style={styles.reviewHeader}>
                 <View style={styles.reviewStars}>
@@ -65,14 +69,18 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
               ) : null}
             </View>
           ))}
-          {reviews.length > VISIBLE_REVIEWS && (
-            <Text style={styles.moreReviewsText}>+{reviews.length - VISIBLE_REVIEWS}{' '}{tt('altre recensioni')}</Text>
+          {reviews.length > COLLAPSED_REVIEWS && (
+            <TouchableOpacity onPress={() => setExpanded((value) => !value)} accessibilityRole="button" accessibilityState={{ expanded }} data-testid="reviews-toggle">
+              <Text style={styles.moreReviewsText}>
+                {expanded ? tt('Mostra meno') : `${tt('Mostra altre')} ${hidden}`}
+              </Text>
+            </TouchableOpacity>
           )}
         </View>
       ) : (
         <View style={local.empty}>
           <Ionicons name="chatbubble-ellipses-outline" size={26} color={colors.textMuted} />
-          <Text style={local.emptyText}>{tt('Nessuna recensione ricevuta ancora. Completa dei favori per ricevere feedback!')}</Text>
+          <Text style={local.emptyText}>{tt('Nessuna recensione ancora')}</Text>
         </View>
       )}
     </View>

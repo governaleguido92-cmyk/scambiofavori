@@ -7,6 +7,7 @@ import { tt, tx } from '../../i18n/tt';
 import { getCategoryVisual } from '../../utils/favorVisual';
 import { modalAnimation } from '../../utils/reducedMotion';
 import colors from '../../theme/colors';
+import { InfoButton } from '../InfoButton';
 
 interface SkillsSectionProps {
   skills: string[];
@@ -74,8 +75,10 @@ export function SkillsModal({ visible, categories, selected, saving, onToggle, o
     <Modal visible={visible} transparent animationType={modalAnimation()} onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={[styles.modalContent, styles.skillsModal]}>
-          <Text style={styles.modalTitle}>{tt('Le Tue Competenze')}</Text>
-          <Text style={styles.modalDescription}>{tt('Seleziona le categorie in cui puoi aiutare. Riceverai notifiche quando qualcuno cerca aiuto in queste aree.')}</Text>
+          <View style={local.titleRow}>
+            <Text style={styles.modalTitle}>{tt('Le Tue Competenze')}</Text>
+            <InfoButton title="Le Tue Competenze" lines={[{ text: 'Seleziona le categorie in cui puoi aiutare. Riceverai notifiche quando qualcuno cerca aiuto in queste aree.' }]} testID="skills-info" />
+          </View>
 
           <ScrollView style={styles.skillsList} showsVerticalScrollIndicator={false}>
             {categories.map((category) => {
@@ -135,6 +138,7 @@ export function SkillsModal({ visible, categories, selected, saving, onToggle, o
 }
 
 const local = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   emoji: { fontSize: 15 },
   emojiBig: { fontSize: 20 },
   emptyCard: {

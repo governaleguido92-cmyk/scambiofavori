@@ -24,6 +24,7 @@ import { notify, showRefusal } from '../../src/utils/notify';
 import { NewsTab } from '../../src/components/neighborhood/NewsTab';
 import { EventsTab } from '../../src/components/neighborhood/EventsTab';
 import { NeighborsTab } from '../../src/components/neighborhood/NeighborsTab';
+import { NeighborhoodInfo } from '../../src/components/neighborhood/NeighborhoodInfo';
 import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { useNeighborhoodCity } from '../../src/hooks/useNeighborhoodCity';
 import { serverDate } from '../../src/utils/serverDate';
@@ -217,6 +218,7 @@ function NeighborhoodScreen() {
               <Text style={styles.subtitle} numberOfLines={1}>{tt('Tutto quello che succede intorno a te')}</Text>
             )}
           </View>
+          <NeighborhoodInfo autoOpen={!composeParam} />
         </View>
 
         {/* Meteo in una riga sola: il quartiere sono i messaggi, non le previsioni */}
@@ -233,19 +235,11 @@ function NeighborhoodScreen() {
           </View>
         )}
 
-        <View style={styles.note}>
-          <Ionicons name="shield-checkmark" size={14} color={colors.textMuted} />
-          <Text style={styles.noteText} numberOfLines={2}>
-            {tt('Vicini entro 15 km · i messaggi durano 2 giorni · niente soldi né contatti: per accordarvi usate la chat del favore.')}
-          </Text>
-        </View>
-
         {noAccess && (
           <View style={styles.accessBanner} accessibilityRole="alert" data-testid="neighborhood-access-banner">
             <Ionicons name="information-circle" size={20} color={colors.accent} />
             <View style={styles.accessBannerBody}>
               <Text style={styles.accessBannerTitle}>{tt('Per scrivere serve un favore attivo')}</Text>
-              <Text style={styles.accessBannerText}>{tt('Pubblica o accetta un favore: così il quartiere sa dove sei e puoi entrare in chat, avvisi ed eventi.')}</Text>
             </View>
             <TouchableOpacity
               style={styles.accessBannerButton}
@@ -287,11 +281,6 @@ function NeighborhoodScreen() {
         ) : noAccess ? (
           <View style={styles.empty} data-testid="square-no-access">
             <Ionicons name="lock-closed-outline" size={40} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>{tt('Il quartiere è per chi ha un favore attivo')}</Text>
-            <Text style={styles.emptyText}>{tt('Pubblica o accetta un favore per entrare e parlare con chi è vicino a te.')}</Text>
-            <TouchableOpacity style={styles.accessBannerButton} onPress={() => router.push('/create' as any)} accessibilityRole="button" data-testid="square-no-access-create">
-              <Text style={styles.accessBannerButtonText}>{tt('Pubblica un favore')}</Text>
-            </TouchableOpacity>
           </View>
         ) : (
           <>
@@ -309,7 +298,6 @@ function NeighborhoodScreen() {
                 </View>
               }
             />
-            <Text style={styles.rule}>{tt('Segnala, non accusare: se qualcosa non va, tocca il messaggio e segnalalo.')}</Text>
             <TouchableOpacity
               style={styles.askHelp}
               onPress={() => router.push('/create' as any)}
@@ -367,8 +355,6 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: colors.accent },
   tabText: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
   tabTextActive: { color: colors.background, fontWeight: '800' },
-  note: { flexDirection: 'row', gap: 6, alignItems: 'center', marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 4 },
-  noteText: { flex: 1, color: colors.textMuted, fontSize: 12, lineHeight: 16 },
   loader: { marginTop: 40 },
   list: { paddingHorizontal: 12, paddingBottom: 8 },
   emptyContainer: { flexGrow: 1, justifyContent: 'center' },
@@ -386,11 +372,9 @@ const styles = StyleSheet.create({
   time: { color: colors.textMuted, fontSize: 11, alignSelf: 'flex-end', marginTop: 4 },
   offApp: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: 'rgba(248,120,40,0.35)' },
   offAppText: { flex: 1, color: colors.warning, fontSize: 12, lineHeight: 16 },
-  rule: { color: colors.textMuted, fontSize: 12, textAlign: 'center', paddingHorizontal: 16, paddingTop: 6 },
   accessBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginBottom: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.backgroundCard },
   accessBannerBody: { flex: 1, gap: 2 },
   accessBannerTitle: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
-  accessBannerText: { color: colors.textSecondary, fontSize: 12.5, lineHeight: 17 },
   accessBannerButton: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
   accessBannerButtonText: { color: colors.white, fontSize: 13, fontWeight: '800' },
   askHelp: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 14, marginBottom: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.backgroundCard },

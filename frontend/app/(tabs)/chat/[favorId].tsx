@@ -42,6 +42,7 @@ import { buildShareText } from '../../../src/utils/shareFavor';
 import { useLiveRefresh } from '../../../src/hooks/useLiveRefresh';
 import { serverDate } from '../../../src/utils/serverDate';
 import themeColors from '../../../src/theme/colors';
+import { InfoButton } from '../../../src/components/InfoButton';
 
 // Theme colors
 const colors = {
@@ -420,9 +421,14 @@ export default function ChatScreen() {
 
       <View style={styles.safetyNote}>
         <Ionicons name="shield-checkmark" size={18} color={colors.textSecondary} />
-        <Text style={styles.safetyText}>
-          {tt('Incontratevi in un luogo pubblico. Lo scambio è basato sul tempo, non sul denaro: siate puntuali e gentili.')}
-        </Text>
+        <Text style={styles.safetyText}>{tt('Incontro in sicurezza')}</Text>
+        <InfoButton
+          title="Incontro in sicurezza"
+          lines={[{ text: 'Incontratevi in un luogo pubblico. Lo scambio è basato sul tempo, non sul denaro: siate puntuali e gentili.' }]}
+          size={18}
+          testID="chat-safety-info"
+          autoOpenOnce="chat-safety"
+        />
       </View>
 
       {/* Read-Only Banner */}

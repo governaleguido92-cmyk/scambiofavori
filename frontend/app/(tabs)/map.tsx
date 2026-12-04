@@ -13,6 +13,7 @@ import { BrandLogo } from '../../src/components/BrandLogo';
 import { useTranslation } from 'react-i18next';
 import { logger } from '../../src/utils/logger';
 import { tt, tx } from '../../src/i18n/tt';
+import { notify } from '../../src/utils/notify';
 import { RadiusSlider } from '../../src/components/RadiusSlider';
 import { FavorRadar } from '../../src/components/FavorRadar';
 import { FavorCard } from '../../src/components/FavorCard';
@@ -35,6 +36,9 @@ export default function MapScreen() {
   // Il raggio si allarga da solo (5, 10, 15 km) finché non lo cambi tu
   const radiusTouched = useRef(false);
   const [widenedKm, setWidenedKm] = useState<number | null>(null);
+  useEffect(() => {
+    if (widenedKm !== null) notify(tx('Pochi favori vicino a te: ho allargato la ricerca a {0} km', [widenedKm]));
+  }, [widenedKm]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const getUserLocation = async (): Promise<Coordinates | null> => {
@@ -135,7 +139,7 @@ export default function MapScreen() {
         ListEmptyComponent={loading ? null : (
           <Text style={styles.emptyText}>
             {userLocation
-              ? tt('Nessun favore in questo raggio: prova ad allargare il raggio di ricerca')
+              ? tt('Nessun favore in questo raggio')
               : tt('Nessun favore trovato')}
             {userLocation ? ` (${formatRadius(radiusKm)})` : ''}
           </Text>
@@ -164,11 +168,6 @@ export default function MapScreen() {
         {userLocation ? (
           <>
             <RadiusSlider valueKm={radiusKm} onChange={(km) => { radiusTouched.current = true; setWidenedKm(null); setRadiusKm(km); }} label={tt('Raggio di ricerca')} />
-            {widenedKm !== null && (
-              <Text style={[styles.noLocationText, { marginHorizontal: 20, marginBottom: 12 }]} data-testid="map-widened-note">
-                {tx('Pochi favori vicino a te: ho allargato la ricerca a {0} km', [widenedKm])}
-              </Text>
-            )}
           </>
         ) : (
           <View style={styles.noLocationNote}>

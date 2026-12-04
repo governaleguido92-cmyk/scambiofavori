@@ -29,6 +29,7 @@ import { useTranslation } from 'react-i18next';
 import { styles } from '../../src/styles/home.styles';
 import { logger } from '../../src/utils/logger';
 import { tt, tx } from '../../src/i18n/tt';
+import { notify } from '../../src/utils/notify';
 import { getCategoryVisual, formatDistance } from '../../src/utils/favorVisual';
 import { FavorCard } from '../../src/components/FavorCard';
 import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM, pickWidenedRadius } from '../../src/utils/radius';
@@ -58,6 +59,9 @@ export default function HomeScreen() {
   const [mySkills, setMySkills] = useState<string[]>([]);
   // Se i favori vicini sono pochi la ricerca si allarga da sola: qui il raggio usato
   const [widenedKm, setWidenedKm] = useState<number | null>(null);
+  useEffect(() => {
+    if (widenedKm !== null) notify(tx('Pochi favori vicino a te: ho allargato la ricerca a {0} km', [widenedKm]));
+  }, [widenedKm]);
   const [query, setQuery] = useState('');
   const [expandedSections, setExpandedSections] = useState<ReadonlySet<FavorSectionKey>>(new Set());
 
@@ -262,12 +266,6 @@ export default function HomeScreen() {
       {token && <FirstSteps token={token} helped={user?.total_favors_given ?? 0} onShowGive={showGive} />}
 
       <FavorTypeTabs value={selectedType} onChange={setSelectedType} hideHint />
-
-      {widenedKm !== null && (
-        <Text style={styles.widenedNote} data-testid="home-widened-note">
-          {tx('Pochi favori vicino a te: ho allargato la ricerca a {0} km', [widenedKm])}
-        </Text>
-      )}
 
       {(favors.length >= 7 || query.length > 0) && (
       <View style={styles.searchBox}>

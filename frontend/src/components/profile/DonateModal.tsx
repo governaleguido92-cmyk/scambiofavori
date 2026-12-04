@@ -7,6 +7,7 @@ import { granelliWord } from '../../utils/granelli';
 import { clampDonation, DONATION_QUICK_AMOUNTS } from '../../utils/profileProgress';
 import { modalAnimation } from '../../utils/reducedMotion';
 import colors from '../../theme/colors';
+import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
 
 interface DonateModalProps {
   visible: boolean;
@@ -45,7 +46,7 @@ export function DonateModal({ visible, balance, onClose, onDonate }: DonateModal
 
   return (
     <Modal visible={visible} transparent animationType={modalAnimation()} onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
+      <KeyboardSheetBackdrop style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <Text style={styles.modalTitle}>{tt('Dona al Fondo Solidarietà')}</Text>
           <Text style={styles.modalDescription}>{tx('I tuoi {0} aiuteranno anziani e persone fragili della community', ['Granelli'])}</Text>
@@ -111,7 +112,7 @@ export function DonateModal({ visible, balance, onClose, onDonate }: DonateModal
             </TouchableOpacity>
           </View>
         </View>
-      </View>
+      </KeyboardSheetBackdrop>
     </Modal>
   );
 }

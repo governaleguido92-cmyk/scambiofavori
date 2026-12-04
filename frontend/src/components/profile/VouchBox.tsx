@@ -5,6 +5,7 @@ import colors from '../../theme/colors';
 import { api } from '../../services/api';
 import { tt, tx } from '../../i18n/tt';
 import { notify } from '../../utils/notify';
+import { InfoButton } from '../InfoButton';
 
 interface Props {
   userId: string;
@@ -48,12 +49,13 @@ export function VouchBox({ userId, token, onVouched }: Props) {
 
   return (
     <View style={styles.box} data-testid="vouch-box">
-      <Text style={styles.title}>{tt('Lo conosci di persona?')}</Text>
-      <Text style={styles.text}>
-        {canVouch
-          ? tt('Se conosci davvero questa persona, puoi garantire per lei: aiuta gli altri vicini a fidarsi.')
-          : tx('Potrai garantire per un vicino dopo 3 favori completati: te ne mancano {0}.', [missing])}
-      </Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{tt('Lo conosci di persona?')}</Text>
+        <InfoButton title="Lo conosci di persona?" lines={[{ text: 'Se conosci davvero questa persona, puoi garantire per lei: aiuta gli altri vicini a fidarsi.' }]} testID="vouch-info" />
+      </View>
+      {canVouch ? null : (
+        <Text style={styles.text}>{tx('Potrai garantire per un vicino dopo 3 favori completati: te ne mancano {0}.', [missing])}</Text>
+      )}
       <TouchableOpacity
         style={[styles.button, (!canVouch || done) && styles.buttonOff]}
         onPress={vouch}
@@ -73,7 +75,8 @@ export function VouchBox({ userId, token, onVouched }: Props) {
 
 const styles = StyleSheet.create({
   box: { backgroundColor: colors.backgroundCard, borderRadius: 14, padding: 14, marginBottom: 12 },
-  title: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', marginBottom: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  title: { color: colors.textPrimary, fontSize: 15, fontWeight: '800' },
   text: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
   button: { marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accent },
   buttonOff: { backgroundColor: colors.backgroundLight },

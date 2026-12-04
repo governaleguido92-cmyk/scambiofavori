@@ -59,7 +59,6 @@ const REQUIREMENT_TEXTS: Record<string, string> = {
   favors_completed: 'Completa {0} favori.',
   perfect_reviews: 'Ricevi il massimo dei voti da {0} persone diverse.',
   referrals: 'Invita {0} persone che completano il loro primo favore.',
-  micro_favors: 'Dai una mano in {0} favori brevi (fino a un\'ora).',
   favors_given: 'Aiuta gli altri in {0} favori.',
   distinct_neighbors: 'Aiuta {0} persone diverse.',
   punctual: 'Aiuta {0} volte e non annullare quasi mai dopo aver accettato.',

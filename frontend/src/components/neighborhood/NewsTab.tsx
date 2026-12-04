@@ -19,6 +19,8 @@ import { tt, tx } from '../../i18n/tt';
 import { notify, showRefusal } from '../../utils/notify';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { modalAnimation } from '../../utils/reducedMotion';
+import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
+import { InfoButton } from '../InfoButton';
 
 const NOTICE_MAX = 200;
 
@@ -184,9 +186,12 @@ export function NewsTab({ token, composeSignal }: { token: string | null; compos
       </TouchableOpacity>
 
       <Modal visible={composerOpen} transparent animationType={modalAnimation()} onRequestClose={() => setComposerOpen(false)}>
-        <View style={styles.backdrop}>
+        <KeyboardSheetBackdrop style={styles.backdrop} bottomSheet>
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{tt('Pubblica un avviso per il quartiere')}</Text>
+            <View style={styles.sheetTitleRow}>
+              <Text style={styles.sheetTitle}>{tt('Pubblica un avviso per il quartiere')}</Text>
+              <InfoButton title="Prima di pubblicare" lines={[{ text: 'Resta 3 giorni. Niente soldi, telefono, email o link.' }]} testID="notice-rules-info" />
+            </View>
             <View style={styles.chips}>
               {NOTICE_CATEGORIES.map((c) => (
                 <TouchableOpacity
@@ -215,7 +220,7 @@ export function NewsTab({ token, composeSignal }: { token: string | null; compos
               <Ionicons name="location" size={16} color={colors.white} />
               <Text style={styles.placeButtonText}>{tt('Aggiungi un luogo (entro 15 km)')}</Text>
             </TouchableOpacity>
-            <Text style={styles.counter}>{text.length}/{NOTICE_MAX}  ·  {tt('Resta 3 giorni. Niente soldi, telefono, email o link.')}</Text>
+            <Text style={styles.counter}>{text.length}/{NOTICE_MAX}</Text>
             <View style={styles.sheetButtons}>
               <TouchableOpacity style={styles.cancel} onPress={() => setComposerOpen(false)} accessibilityRole="button">
                 <Text style={styles.cancelText}>{tt('Annulla')}</Text>
@@ -231,7 +236,7 @@ export function NewsTab({ token, composeSignal }: { token: string | null; compos
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardSheetBackdrop>
       </Modal>
 
       <PlacePicker
@@ -265,6 +270,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18, gap: 12 },
   sheetTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '800' },
+  sheetTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.backgroundCard },
   chipActive: { backgroundColor: colors.accent },

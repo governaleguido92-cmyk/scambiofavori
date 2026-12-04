@@ -206,7 +206,6 @@ export default function NotificationsScreen() {
         <View style={styles.emptyContainer}>
           <Ionicons name="notifications-off-outline" size={64} color={colors.textMuted} />
           <Text style={styles.emptyTitle}>{tt('Nessuna notifica')}</Text>
-          <Text style={styles.emptySubtitle}>{tt('Qui appariranno le notifiche sui favori e le corrispondenze con le tue competenze')}</Text>
         </View>
       ) : (
         <FlatList
@@ -346,12 +345,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textPrimary,
     marginTop: 16,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 20,
   },
 });

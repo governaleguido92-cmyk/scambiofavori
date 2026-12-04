@@ -83,6 +83,9 @@ export function usePushNotifications(authToken: string | null) {
       } catch (err) {
         logger.debug('[Push] Failed to register token:', err);
       }
+    }).catch((err) => {
+      // Senza la configurazione Firebase (FCM) su Android il token non si ottiene: non deve bloccare l'app
+      logger.debug('[Push] Could not get a push token:', err);
     });
 
     // Listen for notifications received in foreground

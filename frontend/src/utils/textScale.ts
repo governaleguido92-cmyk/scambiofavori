@@ -12,6 +12,8 @@ export const TEXT_SIZES: ReadonlyArray<{ key: TextSize; scale: number; label: st
 
 const STORAGE_KEY = 'text_size';
 const DEFAULT_FONT_SIZE = 14;
+/** Massimo ingrandimento che l'app accetta dalle impostazioni di sistema del telefono. */
+export const MAX_SYSTEM_FONT_SCALE = 1.2;
 
 let current: TextSize = 'normal';
 const listeners = new Set<() => void>();
@@ -61,13 +63,15 @@ export const installTextScaling = (): void => {
   target.render = function ScaledTextRender(props: any, ref: any) {
     const size = useTextSize();
     const scale = scaleOf(size);
-    if (scale === 1) return original.call(this, props, ref);
+    // Tetto alla scala di sistema (Impostazioni > Dimensione carattere): oltre, schede e pulsanti non contengono più il testo
+    const capped = { ...props, maxFontSizeMultiplier: props.maxFontSizeMultiplier ?? MAX_SYSTEM_FONT_SCALE };
+    if (scale === 1) return original.call(this, capped, ref);
     const flat = StyleSheet.flatten(props.style) || {};
     const style = {
       ...flat,
       fontSize: (flat.fontSize ?? DEFAULT_FONT_SIZE) * scale,
       ...(flat.lineHeight ? { lineHeight: flat.lineHeight * scale } : {}),
     };
-    return original.call(this, { ...props, style }, ref);
+    return original.call(this, { ...capped, style }, ref);
   };
 };

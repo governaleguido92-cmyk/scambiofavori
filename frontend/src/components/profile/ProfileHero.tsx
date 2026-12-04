@@ -9,6 +9,12 @@ import { tt } from '../../i18n/tt';
 import { hasRatings } from '../../utils/profileProgress';
 import { PhoneStatus } from './PhoneStatus';
 import colors from '../../theme/colors';
+import { InfoButton, InfoLine } from '../InfoButton';
+
+const SELFIE_INFO: readonly InfoLine[] = [
+  { icon: 'happy-outline', text: 'Con una foto del tuo viso i vicini ti riconoscono e si fidano di più: così ricevi più aiuto dalla comunità.' },
+  { icon: 'eye-outline', text: 'La foto la vedono gli altri vicini, nel tuo profilo.' },
+];
 
 const NAME_MIN = 2;
 const NAME_MAX = 50;
@@ -37,6 +43,7 @@ export function ProfileHero({ user, profileImage, uploadingImage, onPickImage, o
   const [newName, setNewName] = useState('');
   const [savingName, setSavingName] = useState(false);
 
+  const hasPhoto = !!(profileImage || user?.picture);
   const trimmed = newName.trim();
   const canSaveName = trimmed.length >= NAME_MIN && trimmed !== user?.name && !savingName;
 
@@ -76,6 +83,22 @@ export function ProfileHero({ user, profileImage, uploadingImage, onPickImage, o
           </View>
         </TouchableOpacity>
       </View>
+
+      {hasPhoto ? null : (
+        <View style={local.selfieRow} data-testid="selfie-prompt">
+          <TouchableOpacity
+            style={local.selfieButton}
+            onPress={onPickImage}
+            disabled={uploadingImage}
+            accessibilityRole="button"
+            data-testid="selfie-prompt-button"
+          >
+            <Ionicons name="camera" size={16} color={colors.accent} />
+            <Text style={local.selfieText}>{tt('Aggiungi un tuo selfie')}</Text>
+          </TouchableOpacity>
+          <InfoButton title="Perché un selfie?" lines={SELFIE_INFO} size={18} testID="selfie-info" />
+        </View>
+      )}
 
       <View style={styles.nameContainer}>
         {editingName ? (
@@ -151,7 +174,10 @@ export function ProfileHero({ user, profileImage, uploadingImage, onPickImage, o
           </View>
         </View>
       ) : (
-        <Text style={local.noRatings}>{tt('Le valutazioni compariranno dopo i primi favori completati.')}</Text>
+        <View style={local.noRatingsRow}>
+          <Text style={local.noRatings}>{tt('Ancora nessuna valutazione')}</Text>
+          <InfoButton title="Ancora nessuna valutazione" lines={[{ text: 'Le valutazioni compariranno dopo i primi favori completati.' }]} size={16} testID="ratings-info" />
+        </View>
       )}
     </View>
   );
@@ -163,5 +189,12 @@ const local = StyleSheet.create({
   nameInput: { borderBottomWidth: 1, borderBottomColor: colors.primary, minWidth: 140, color: colors.white },
   verified: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   verifiedText: { color: colors.primary, fontSize: 12.5, fontWeight: '700' },
-  noRatings: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 12 },
+  selfieRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4, marginBottom: 6 },
+  selfieButton: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 14,
+    borderRadius: 999, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.backgroundLight,
+  },
+  selfieText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  noRatingsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12 },
+  noRatings: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
 });

@@ -6,6 +6,7 @@ import { api, PlaceSuggestion } from '../../services/api';
 import { tt } from '../../i18n/tt';
 import { formatDistance } from '../../utils/favorVisual';
 import { modalAnimation } from '../../utils/reducedMotion';
+import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
 
 interface PlacePickerProps {
   visible: boolean;
@@ -84,6 +85,7 @@ export function PlacePicker({ visible, token, onPick, onClose }: PlacePickerProp
 
   return (
     <Modal visible={visible} transparent animationType={modalAnimation()} onRequestClose={onClose}>
+      <KeyboardSheetBackdrop bottomSheet>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={tt('Chiudi')}>
         <Pressable style={styles.sheet} onPress={() => undefined}>
           <Text style={styles.title}>{tt('Scegli un luogo')}</Text>
@@ -155,6 +157,7 @@ export function PlacePicker({ visible, token, onPick, onClose }: PlacePickerProp
           </TouchableOpacity>
         </Pressable>
       </Pressable>
+      </KeyboardSheetBackdrop>
     </Modal>
   );
 }

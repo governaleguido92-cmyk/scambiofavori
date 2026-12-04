@@ -30,8 +30,14 @@ import { ShelfBadge, sortBadges } from '../../src/utils/profileProgress';
 import { useProfileData } from '../../src/hooks/useProfileData';
 import { useProfilePhoto } from '../../src/hooks/useProfilePhoto';
 import colors from '../../src/theme/colors';
+import { InfoButton, InfoLine, InfoSheet } from '../../src/components/InfoButton';
 
 const SITE_URL = 'https://scambiofavori.it';
+
+const GRANELLI_INFO: readonly InfoLine[] = [
+  { icon: 'time-outline', text: "1 Ora = 1 Granello: un'ora del tuo aiuto vale 1 Granello, lo guadagni aiutando e lo spendi quando hai bisogno." },
+  { icon: 'qr-code-outline', text: "Check-in QR: valida l'incontro con il codice QR." },
+];
 
 export default function ProfileScreen() {
   const { user, token, refreshUser } = useAuth();
@@ -39,6 +45,7 @@ export default function ProfileScreen() {
   const data = useProfileData(token, user?.user_id);
   const [refreshing, setRefreshing] = useState(false);
   const [showDonate, setShowDonate] = useState(false);
+  const [showGranelliInfo, setShowGranelliInfo] = useState(false);
   const [showReferral, setShowReferral] = useState(false);
   const [isModerator, setIsModerator] = useState(false);
   const [showSkills, setShowSkills] = useState(false);
@@ -165,12 +172,6 @@ export default function ProfileScreen() {
     );
   };
 
-  const explainGranelli = () =>
-    Alert.alert(
-      tt('Come Funzionano i Granelli'),
-      `${tt('1 Ora = 1 Granello')}\n${tt("Un'ora del tuo aiuto vale 1 Granello: lo guadagni aiutando e lo spendi quando hai bisogno")}\n\n${tt('Check-in QR')}\n${tt("Valida l'incontro con il codice QR")}`,
-      [{ text: tt('Ho capito') }]
-    );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -255,7 +256,10 @@ export default function ProfileScreen() {
         {/* LA MIA COMUNITÀ: Fondo, inviti, sostegno */}
         <SectionTitle>{tt('La mia comunità')}</SectionTitle>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{tt('Fondo Solidarietà')}</Text>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitleInline}>{tt('Fondo Solidarietà')}</Text>
+            <InfoButton title="Fondo Solidarietà" lines={[{ text: 'Il Fondo si riempie con i Granelli donati dai vicini. Chi è in debito, dopo aver aiutato almeno una volta, può chiedere un dono di fino a 3 Granelli.' }]} testID="fund-card-info" />
+          </View>
           <View style={styles.fundCard}>
             <View style={styles.fundInfo}>
               <Ionicons name="heart" size={32} color={colors.accent} />
@@ -269,7 +273,6 @@ export default function ProfileScreen() {
               <Text style={styles.donateButtonText}>{tt('Dona')}</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.fundDescription}>{tt('Il Fondo si riempie con i Granelli donati dai vicini. Chi è in debito, dopo aver aiutato almeno una volta, può chiedere un dono di fino a 3 Granelli.')}</Text>
           {balance < 0 && (
             <TouchableOpacity style={[styles.donateButton, { marginTop: 10, alignSelf: 'flex-start' }]} onPress={askFundGift} accessibilityRole="button" data-testid="ask-fund-gift">
               <Ionicons name="hand-left" size={20} color={colors.background} />
@@ -305,13 +308,14 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         )}
 
-        <TouchableOpacity style={styles.leaderboardButton} onPress={explainGranelli} accessibilityRole="button" data-testid="explain-granelli">
+        <TouchableOpacity style={styles.leaderboardButton} onPress={() => setShowGranelliInfo(true)} accessibilityRole="button" data-testid="explain-granelli">
           <Ionicons name="help-circle-outline" size={24} color={colors.primary} />
           <Text style={styles.leaderboardButtonText}>{tt('Come Funzionano i Granelli')}</Text>
           <Ionicons name="chevron-forward" size={24} color={colors.textMuted} />
         </TouchableOpacity>
       </ScrollView>
 
+      <InfoSheet visible={showGranelliInfo} onClose={() => setShowGranelliInfo(false)} title="Come Funzionano i Granelli" lines={GRANELLI_INFO} />
       <DonateModal visible={showDonate} balance={balance} onClose={() => setShowDonate(false)} onDonate={handleDonate} />
       <ReferralModal visible={showReferral} info={data.referral} onClose={() => setShowReferral(false)} onShare={handleShareReferral} />
       <SkillsModal
