@@ -359,9 +359,9 @@ export default function CreateFavorScreen() {
   // Barra «Aggiungi al tuo favore»: la posizione, obbligatoria, sta qui in basso come in un compositore di post
   const tools: ToolbarTool[] = [
     ...(editing ? [] : [{ key: 'location', icon: 'location' as const, label: location ? 'Posizione aggiunta' : 'Posizione', onPress: getLocation, needed: !location, done: !!location, busy: gettingLocation }]),
-    { key: 'category', icon: 'pricetag' as const, label: category || 'Categoria', onPress: () => setSheet('category') },
-    { key: 'duration', icon: 'time' as const, label: hoursLabel, onPress: () => setSheet('duration') },
-    { key: 'validity', icon: 'hourglass' as const, label: formatValidity(validityHours), onPress: () => setSheet('validity') },
+    { key: 'category', icon: 'pricetag' as const, label: category || 'Scegli', caption: 'Categoria', onPress: () => setSheet('category') },
+    { key: 'duration', icon: 'time' as const, label: hoursLabel, caption: 'Durata favore', onPress: () => setSheet('duration') },
+    { key: 'validity', icon: 'hourglass' as const, label: formatValidity(validityHours), caption: 'Visibile per', onPress: () => setSheet('validity') },
     { key: 'preview', icon: 'eye' as const, label: 'Anteprima', onPress: () => setSheet('preview') },
   ];
 
