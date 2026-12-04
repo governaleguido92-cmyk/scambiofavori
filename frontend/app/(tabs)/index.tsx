@@ -39,7 +39,7 @@ import { hitSlopFor } from '../../src/utils/touch';
 import { FavorTypeTabs, FavorType } from '../../src/components/FavorTypeTabs';
 import { buildRows, filterFavors, FavorRow, FavorSectionKey } from '../../src/utils/favorSections';
 
-const NARROW_SCREEN_PX = 380;
+const NARROW_SCREEN_PX = 430;
 
 export default function HomeScreen() {
   const { user, token, refreshUser } = useAuth();
