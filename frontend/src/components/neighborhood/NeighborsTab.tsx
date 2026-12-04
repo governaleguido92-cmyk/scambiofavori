@@ -9,6 +9,8 @@ import { notify, showRefusal } from '../../utils/notify';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { GranelloIcon } from '../GranelloIcon';
 import { modalAnimation } from '../../utils/reducedMotion';
+import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
+import { InfoButton } from '../InfoButton';
 
 const INTRO_MAX = 200;
 const THANKS_LIMIT = 10;
@@ -199,9 +201,12 @@ export function NeighborsTab({ token, composeSignal }: { token: string | null; c
       </ScrollView>
 
       <Modal visible={composerOpen} transparent animationType={modalAnimation()} onRequestClose={() => setComposerOpen(false)}>
-        <View style={styles.backdrop}>
+        <KeyboardSheetBackdrop style={styles.backdrop} bottomSheet>
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{tt('Presentati ai tuoi vicini')}</Text>
+            <View style={styles.sheetTitleRow}>
+              <Text style={styles.sheetTitle}>{tt('Presentati ai tuoi vicini')}</Text>
+              <InfoButton title="Prima di pubblicare" lines={[{ text: 'Resta 14 giorni. Niente telefono, email, link o soldi.' }]} testID="intro-rules-info" />
+            </View>
             <TextInput
               style={styles.input}
               value={text}
@@ -212,7 +217,7 @@ export function NeighborsTab({ token, composeSignal }: { token: string | null; c
               multiline
               data-testid="intro-input"
             />
-            <Text style={styles.counter}>{text.length}/{INTRO_MAX}  ·  {tt('Resta 14 giorni. Niente telefono, email, link o soldi.')}</Text>
+            <Text style={styles.counter}>{text.length}/{INTRO_MAX}</Text>
             <View style={styles.sheetButtons}>
               <TouchableOpacity style={styles.cancel} onPress={() => setComposerOpen(false)} accessibilityRole="button">
                 <Text style={styles.cancelText}>{tt('Annulla')}</Text>
@@ -222,7 +227,7 @@ export function NeighborsTab({ token, composeSignal }: { token: string | null; c
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardSheetBackdrop>
       </Modal>
     </View>
   );
@@ -257,6 +262,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18, gap: 12 },
   sheetTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '800' },
+  sheetTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   input: { minHeight: 90, borderRadius: 12, backgroundColor: colors.backgroundCard, color: colors.textPrimary, padding: 12, fontSize: 15, textAlignVertical: 'top' },
   counter: { color: colors.textMuted, fontSize: 12 },
   sheetButtons: { flexDirection: 'row', gap: 10 },

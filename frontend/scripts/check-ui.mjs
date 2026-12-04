@@ -83,6 +83,18 @@ for (const file of files) {
     }
   }
 
+  // 1d. finestra (Modal) con un campo di testo: su Android la tastiera la copre se non sta dentro KeyboardSheetBackdrop
+  for (const m of text.matchAll(/<Modal[\s>][\s\S]*?<\/Modal>/g)) {
+    if (/<TextInput[\s>]/.test(m[0]) && !m[0].includes('<KeyboardSheetBackdrop')) {
+      report(file, m.index, 'Modal con TextInput senza KeyboardSheetBackdrop: la tastiera copre il campo su Android');
+    }
+  }
+
+  // 1e. i testi devono avere un tetto alla scala di sistema, altrimenti con «Dimensione carattere» alta il testo esce dalle schede
+  if (file.endsWith('src/utils/textScale.ts') && !text.includes('maxFontSizeMultiplier')) {
+    report(file, 0, 'manca maxFontSizeMultiplier: i testi seguono senza limite la dimensione carattere di Android');
+  }
+
   // 2. numero + parola sempre plurale senza la forma singolare
   for (const m of text.matchAll(/\{\s*([\w.?]+)\s*\}\s*\{\s*tt\('ore'\)\s*\}/g)) {
     report(file, m.index, `«${m[1]} ore» senza singolare: usa ${m[1]} === 1 ? tt('ora') : tt('ore')`);

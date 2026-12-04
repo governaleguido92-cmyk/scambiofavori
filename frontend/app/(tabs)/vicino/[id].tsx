@@ -14,6 +14,7 @@ import { goBackOrHome } from '../../../src/utils/navigation';
 import { badgeIconName } from '../../../src/components/profile/BadgeShelf';
 import { ReportModal } from '../../../src/components/ReportModal';
 import { GranelloIcon } from '../../../src/components/GranelloIcon';
+import { InfoButton } from '../../../src/components/InfoButton';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 
@@ -219,7 +220,10 @@ export default function NeighborProfileScreen() {
             )}
           </View>
 
-          <Text style={styles.privacy}>{tt('Qui vedi solo ciò che serve a conoscersi: niente telefono, email o posizione.')}</Text>
+          <View style={styles.privacyRow}>
+            <Text style={styles.privacy}>{tt('Cosa vedi di questo vicino')}</Text>
+            <InfoButton title="Cosa vedi di questo vicino" lines={[{ text: 'Qui vedi solo ciò che serve a conoscersi: niente telefono, email o posizione.' }]} size={16} testID="neighbor-privacy-info" />
+          </View>
         </ScrollView>
       )}
 
@@ -264,5 +268,6 @@ const styles = StyleSheet.create({
   reviewHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   reviewer: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
   stars: { flexDirection: 'row', gap: 1 },
-  privacy: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 4 },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 4 },
+  privacy: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
 });

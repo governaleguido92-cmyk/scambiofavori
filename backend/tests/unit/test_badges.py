@@ -37,7 +37,7 @@ async def test_badges_endpoint_lists_all_of_them(client):
     assert ids == set(core.BADGES)
 
 
-# ---------- Fulmine: ora si può ottenere ----------
+# ---------- Fulmine: tolto dal catalogo ----------
 
 async def test_micro_favors_count_only_for_the_helper(app_db):
     await app_db.users.insert_many([make_user("creator"), make_user("helper")])
@@ -56,9 +56,25 @@ async def test_long_favors_are_not_micro(app_db):
     assert (await app_db.users.find_one({"user_id": "helper"})).get("micro_favors_completed", 0) == 0
 
 
-async def test_fulmine_after_ten_micro_favors(app_db):
+async def test_fulmine_badge_no_longer_exists(client, app_db):
+    assert "fulmine" not in core.BADGES
+    assert "fulmine" not in {b["id"] for b in (await client.get("/api/badges")).json()}
+
+
+async def test_ten_micro_favors_no_longer_earn_anything(app_db):
     uid = await user(app_db, micro_favors_completed=10)
-    assert "fulmine" in await earned(app_db, uid)
+    assert "fulmine" not in await earned(app_db, uid)
+
+
+async def test_progress_has_no_fulmine(client, app_db):
+    uid = await user(app_db, micro_favors_completed=4)
+    assert "fulmine" not in (await client.get("/api/badges/progress", headers=auth(uid))).json()["progress"]
+
+
+async def test_old_fulmine_badge_is_ignored_in_the_public_profile(client, app_db):
+    uid = await user(app_db, badges=["fulmine", "primo_passo"])
+    body = (await client.get(f"/api/users/{uid}/public", headers=auth(uid))).json()
+    assert [b["id"] for b in body["badge_details"]] == ["primo_passo"]
 
 
 # ---------- contano i favori DATI ----------
@@ -172,10 +188,9 @@ async def test_earning_a_badge_creates_one_notification(app_db):
 
 
 async def test_progress_endpoint_reports_current_and_target(client, app_db):
-    uid = await user(app_db, total_favors_given=7, micro_favors_completed=4)
+    uid = await user(app_db, total_favors_given=7)
     body = (await client.get("/api/badges/progress", headers=auth(uid))).json()["progress"]
     assert body["pilastro_quartiere"] == {"current": 7, "target": 20, "earned": False, "blocked": False}
-    assert body["fulmine"]["current"] == 4 and body["fulmine"]["target"] == 10
     assert body["eroe_quartiere"]["current"] == 5 and body["eroe_quartiere"]["target"] == 5  # tetto al traguardo
 
 

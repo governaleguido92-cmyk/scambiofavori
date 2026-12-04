@@ -7,13 +7,12 @@ import {
   Modal,
   TextInput,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../theme/colors';
 import { tt } from '../i18n/tt';
 import { modalAnimation } from '../utils/reducedMotion';
+import { KeyboardSheetBackdrop } from './KeyboardSheetBackdrop';
 
 interface DeleteAccountModalProps {
   visible: boolean;
@@ -55,10 +54,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({ visible,
 
   return (
     <Modal visible={visible} transparent animationType={modalAnimation()} onRequestClose={handleClose}>
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardSheetBackdrop style={styles.overlay} bottomSheet sheetColor={colors.backgroundCard}>
         <View style={styles.content}>
           <View style={styles.header}>
             <Ionicons name="warning" size={24} color={colors.error} />
@@ -118,7 +114,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({ visible,
             </TouchableOpacity>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSheetBackdrop>
     </Modal>
   );
 };

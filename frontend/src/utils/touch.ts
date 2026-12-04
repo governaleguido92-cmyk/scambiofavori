@@ -11,3 +11,6 @@ export const hitSlopFor = (visualSize: number) => {
 
 /** Per i pulsanti tondi da 40 usati nelle intestazioni (indietro, chat, QR, segnala). */
 export const HEADER_ICON_HIT_SLOP = hitSlopFor(40);
+
+/** Dimensione delle icone tonde nelle intestazioni delle schermate (anche la «i» delle spiegazioni). */
+export const HEADER_ICON_SIZE = 26;

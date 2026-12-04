@@ -10,6 +10,8 @@ import { notify, showRefusal } from '../../utils/notify';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { buildStart, dayLabel, EVENT_DAY_OPTIONS, EVENT_HOUR_OPTIONS, formatEventStart, hourLabel } from '../../utils/eventTime';
 import { modalAnimation } from '../../utils/reducedMotion';
+import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
+import { InfoButton } from '../InfoButton';
 
 const TITLE_MAX = 60;
 const PLACE_MAX = 60;
@@ -206,9 +208,12 @@ export function EventsTab({ token, composeSignal }: { token: string | null; comp
       </TouchableOpacity>
 
       <Modal visible={composerOpen} transparent animationType={modalAnimation()} onRequestClose={() => setComposerOpen(false)}>
-        <View style={styles.backdrop}>
+        <KeyboardSheetBackdrop style={styles.backdrop} bottomSheet>
           <ScrollView style={styles.sheet} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
-            <Text style={styles.sheetTitle}>{tt('Organizza per il quartiere')}</Text>
+            <View style={styles.sheetTitleRow}>
+              <Text style={styles.sheetTitle}>{tt('Organizza per il quartiere')}</Text>
+              <InfoButton title="Prima di pubblicare" lines={[{ text: 'Niente soldi, telefono, email o link. Ci si incontra di persona, in luoghi pubblici.' }]} testID="event-rules-info" />
+            </View>
             <View style={styles.chips}>
               {KINDS.map((k) => (
                 <TouchableOpacity key={k.key} style={[styles.chip, kind === k.key && styles.chipActive]} onPress={() => setKind(k.key)} accessibilityRole="button">
@@ -242,7 +247,6 @@ export function EventsTab({ token, composeSignal }: { token: string | null; comp
             </View>
 
             <TextInput style={[styles.input, styles.inputBig]} value={description} onChangeText={setDescription} placeholder={tt('Dettagli (facoltativo)')} placeholderTextColor={colors.textMuted} maxLength={DESCRIPTION_MAX} multiline />
-            <Text style={styles.counter}>{tt('Niente soldi, telefono, email o link. Ci si incontra di persona, in luoghi pubblici.')}</Text>
 
             <View style={styles.sheetButtons}>
               <TouchableOpacity style={styles.cancel} onPress={() => setComposerOpen(false)} accessibilityRole="button">
@@ -253,7 +257,7 @@ export function EventsTab({ token, composeSignal }: { token: string | null; comp
               </TouchableOpacity>
             </View>
           </ScrollView>
-        </View>
+        </KeyboardSheetBackdrop>
       </Modal>
 
       <PlacePicker visible={placePickerOpen} token={token} onPick={(name) => setPlace(name.slice(0, PLACE_MAX))} onClose={() => setPlacePickerOpen(false)} />
@@ -293,6 +297,7 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '90%' },
   sheetContent: { padding: 18, gap: 12 },
   sheetTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '800' },
+  sheetTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   sheetHint: { color: colors.textSecondary, fontSize: 13 },
   label: { color: colors.textSecondary, fontSize: 13, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -302,7 +307,6 @@ const styles = StyleSheet.create({
   chipTextActive: { color: colors.white, fontWeight: '800' },
   input: { borderRadius: 12, backgroundColor: colors.backgroundCard, color: colors.textPrimary, padding: 12, fontSize: 15 },
   inputBig: { minHeight: 70, textAlignVertical: 'top' },
-  counter: { color: colors.textMuted, fontSize: 12 },
   sheetButtons: { flexDirection: 'row', gap: 10 },
   cancel: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 12, backgroundColor: colors.backgroundCard },
   cancelText: { color: colors.textPrimary, fontWeight: '700' },

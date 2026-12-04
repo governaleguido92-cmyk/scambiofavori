@@ -55,7 +55,8 @@
         "backgroundColor": "#FFFFFF"
       },
       "package": "it.scambiofavori.app",
-      "versionCode": 21,
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 22,
       "permissions": [
         "CAMERA",
         "ACCESS_FINE_LOCATION",

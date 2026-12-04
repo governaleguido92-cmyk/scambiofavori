@@ -15,6 +15,7 @@ import { notify } from '../utils/notify';
 import { tt } from '../i18n/tt';
 import { modalAnimation } from '../utils/reducedMotion';
 import colors from '../theme/colors';
+import { KeyboardSheetBackdrop } from './KeyboardSheetBackdrop';
 
 interface ReportModalProps {
   visible: boolean;
@@ -94,7 +95,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType={modalAnimation()}>
-      <View style={styles.overlay}>
+      <KeyboardSheetBackdrop style={styles.overlay} bottomSheet>
         <View style={styles.modalContent}>
           <View style={styles.header}>
             <Ionicons name="flag" size={24} color={colors.accent} />
@@ -179,7 +180,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             </TouchableOpacity>
           </View>
         </View>
-      </View>
+      </KeyboardSheetBackdrop>
     </Modal>
   );
 };

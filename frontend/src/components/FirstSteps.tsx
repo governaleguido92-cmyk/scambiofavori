@@ -7,6 +7,7 @@ import colors from '../theme/colors';
 import { api } from '../services/api';
 import { tt, tx } from '../i18n/tt';
 import { logger } from '../utils/logger';
+import { InfoButton } from './InfoButton';
 
 const SITE_URL = 'https://scambiofavori.it';
 
@@ -28,6 +29,9 @@ interface Step {
 }
 
 /** Per chi è appena arrivato: quattro passi semplici. Sparisce da sola quando sono tutti fatti o non si è più nuovi. */
+const WELCOME_INFO = 'Inizi con 3 Granelli di benvenuto: servono per ricevere aiuto, e li guadagni aiutando.';
+const FIRST_STEP_INFO = 'Il primo passo è obbligatorio: pubblica un favore o accettane uno. Poi si aprono Quartiere, Messaggi e I Miei.';
+
 export function FirstSteps({ token, helped, onShowGive }: FirstStepsProps) {
   const router = useRouter();
   const hasStarted = useHasStarted();
@@ -78,14 +82,12 @@ export function FirstSteps({ token, helped, onShowGive }: FirstStepsProps) {
   return (
     <View style={styles.card} data-testid="first-steps">
       <View style={styles.head}>
-        <Text style={styles.title}>{tt('Comincia da qui')}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>{tt('Comincia da qui')}</Text>
+          <InfoButton title="Comincia da qui" lines={[{ text: hasStarted ? WELCOME_INFO : FIRST_STEP_INFO }]} testID="first-steps-info" />
+        </View>
         <Text style={styles.count}>{completed}/{steps.length}</Text>
       </View>
-      <Text style={styles.sub}>
-        {hasStarted
-          ? tt('Inizi con 3 Granelli di benvenuto: servono per ricevere aiuto, e li guadagni aiutando.')
-          : tt('Il primo passo è obbligatorio: pubblica un favore o accettane uno. Poi si aprono Quartiere, Messaggi e I Miei.')}
-      </Text>
       {steps.map((step) => (
         <TouchableOpacity key={step.key} style={styles.row} onPress={step.onPress} accessibilityRole="button" accessibilityState={{ checked: step.done }}>
           <Ionicons name={step.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={step.done ? colors.lime : colors.textMuted} />
@@ -100,10 +102,10 @@ export function FirstSteps({ token, helped, onShowGive }: FirstStepsProps) {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.backgroundCard, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 14, marginTop: 12 },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   title: { color: colors.textPrimary, fontSize: 15, fontWeight: '800' },
   count: { color: colors.accent, fontSize: 13, fontWeight: '800' },
-  sub: { color: colors.textSecondary, fontSize: 12.5, lineHeight: 17, marginTop: 4, marginBottom: 6 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
   label: { flex: 1, color: colors.textPrimary, fontSize: 14, fontWeight: '500' },
   labelDone: { color: colors.textMuted, textDecorationLine: 'line-through' },

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1097824023673",
+    "project_id": "scambio-favori",
+    "storage_bucket": "scambio-favori.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1097824023673:android:5be3fe14f594cea672d0a8",
+        "android_client_info": {
+          "package_name": "it.scambiofavori.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAF5ETCm3KHPUkf9akK6ItFvrpEmTlGckc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

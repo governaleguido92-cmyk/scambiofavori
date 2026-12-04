@@ -5,6 +5,7 @@ import colors from '../../theme/colors';
 import { api, TrustStatus } from '../../services/api';
 import { tt, tx } from '../../i18n/tt';
 import { newUserHint, trustLevelLabel } from '../../utils/trustLevels';
+import { InfoButton } from '../InfoButton';
 
 const FAVORS_FOR_LEVEL_TWO = 3;
 
@@ -30,6 +31,7 @@ export function TrustCard({ token }: { token: string }) {
         {trust.vouch_count > 0 && (
           <Text style={styles.vouches}>{tx('{0} garanzie', [trust.vouch_count])}</Text>
         )}
+        {hint ? <InfoButton title="Limiti per i nuovi vicini" lines={[{ text: hint }]} testID="trust-info" /> : null}
       </View>
       {showProgress && (
         <View style={styles.progressWrap} accessibilityLabel={tx('{0} favori su {1} per sbloccare tutto', [done, FAVORS_FOR_LEVEL_TWO])}>
@@ -39,7 +41,6 @@ export function TrustCard({ token }: { token: string }) {
           <Text style={styles.progressText}>{tx('{0} favori su {1} per sbloccare tutto', [done, FAVORS_FOR_LEVEL_TWO])}</Text>
         </View>
       )}
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
       {trust.safety_hold ? (
         <Text style={styles.warning}>{tt('Il tuo account è in revisione per segnalazioni di sicurezza.')}</Text>
       ) : null}
@@ -52,7 +53,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   level: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', flex: 1 },
   vouches: { color: colors.textSecondary, fontSize: 13 },
-  hint: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 8 },
   progressWrap: { marginTop: 10, gap: 6 },
   progressTrack: { height: 8, borderRadius: 4, backgroundColor: colors.backgroundLight, overflow: 'hidden' },
   progressFill: { height: 8, borderRadius: 4, backgroundColor: colors.accent },

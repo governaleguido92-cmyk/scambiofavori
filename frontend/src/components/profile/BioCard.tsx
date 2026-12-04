@@ -5,6 +5,7 @@ import colors from '../../theme/colors';
 import { tt } from '../../i18n/tt';
 import { showRefusal } from '../../utils/notify';
 import { modalAnimation } from '../../utils/reducedMotion';
+import { KeyboardSheetBackdrop } from '../KeyboardSheetBackdrop';
 
 const BIO_MAX = 200;
 
@@ -52,7 +53,7 @@ export function BioCard({ bio, onSave }: BioCardProps) {
       </TouchableOpacity>
 
       <Modal visible={open} transparent animationType={modalAnimation()} onRequestClose={() => setOpen(false)}>
-        <View style={styles.backdrop}>
+        <KeyboardSheetBackdrop style={styles.backdrop} bottomSheet>
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{tt('Chi sono')}</Text>
             <TextInput
@@ -76,7 +77,7 @@ export function BioCard({ bio, onSave }: BioCardProps) {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardSheetBackdrop>
       </Modal>
     </>
   );

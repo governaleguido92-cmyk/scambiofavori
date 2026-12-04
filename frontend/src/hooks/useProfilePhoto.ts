@@ -7,6 +7,8 @@ import { notify } from '../utils/notify';
 import { tt } from '../i18n/tt';
 
 const PICKER_OPTIONS = { allowsEditing: true, aspect: [1, 1] as [number, number], quality: 0.8 };
+// Per il selfie si parte dalla fotocamera frontale
+const SELFIE_OPTIONS = { ...PICKER_OPTIONS, cameraType: ImagePicker.CameraType.front };
 
 /** Scegliere o scattare la foto del profilo e caricarla. `onUploaded` serve ad aggiornare i dati dopo il caricamento. */
 export function useProfilePhoto(token: string | null, onUploaded: () => Promise<void> | void) {
@@ -36,7 +38,7 @@ export function useProfilePhoto(token: string | null, onUploaded: () => Promise<
       notify(tt('Permesso negato'), tt('È necessario il permesso per usare la fotocamera.'));
       return;
     }
-    const result = await ImagePicker.launchCameraAsync(PICKER_OPTIONS);
+    const result = await ImagePicker.launchCameraAsync(SELFIE_OPTIONS);
     if (!result.canceled && result.assets[0]) await upload(result.assets[0].uri);
   };
 

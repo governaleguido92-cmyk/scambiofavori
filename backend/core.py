@@ -371,10 +371,6 @@ BADGES = {
         "id": "pilastro_quartiere", "name": "Pilastro del Quartiere", "description": "Hai aiutato 20 volte",
         "icon": "home", "color": "#7A8B3A", "requirement": {"type": "favors_given", "value": 20},
     },
-    "fulmine": {
-        "id": "fulmine", "name": "Fulmine", "description": "Hai dato una mano in 10 favori brevi (fino a un'ora)",
-        "icon": "flash", "color": "#FB9A52", "requirement": {"type": "micro_favors", "value": 10},
-    },
     "vicino_di_casa": {
         "id": "vicino_di_casa", "name": "Vicino di Casa", "description": "Hai aiutato 5 persone diverse",
         "icon": "people-circle", "color": "#98AA4A", "requirement": {"type": "distinct_neighbors", "value": 5},
@@ -1046,7 +1042,7 @@ async def badge_progress(user_doc: dict) -> dict:
     neighbors = await _distinct_neighbors_helped(user_id) if needs_neighbors else 0
 
     current = {
-        "first_favor": given + received, "favors_given": given, "micro_favors": user_doc.get("micro_favors_completed", 0),
+        "first_favor": given + received, "favors_given": given,
         "distinct_neighbors": neighbors, "punctual": given,
         "perfect_reviews": user_doc.get("perfect_reviews_count", 0), "high_rating": review_count,
         "vouches": len(vouches), "referrals": user_doc.get("successful_referrals", 0),
@@ -1599,8 +1595,11 @@ async def send_push_notification(user_id: str, title: str, body: str, data: dict
         "title": title,
         "body": body,
         "data": data or {},
+        # Su Android la notifica va nel canale creato dall'app (importanza massima) e arriva subito
+        "channelId": "default",
+        "priority": "high",
     }
-    
+
     try:
         async with httpx.AsyncClient() as client:
             response = await client.post(
@@ -1613,15 +1612,29 @@ async def send_push_notification(user_id: str, title: str, body: str, data: dict
                 timeout=10.0,
             )
             result = response.json()
-            if response.status_code == 200:
-                logger.info(f"Push notification sent to {user_id}: {title}")
-                return True
-            else:
-                logger.error(f"Push notification failed for {user_id}: {result}")
-                return False
     except Exception as e:
         logger.error(f"Push notification error for {user_id}: {str(e)}")
         return False
+
+    if response.status_code != 200:
+        logger.error(f"Push notification failed for {user_id}: {result}")
+        return False
+
+    # Expo risponde 200 anche se la consegna fallisce: l'esito sta nel «ticket» dentro la risposta
+    ticket = result.get("data") if isinstance(result, dict) else None
+    if isinstance(ticket, list):
+        ticket = ticket[0] if ticket else None
+    if not isinstance(ticket, dict) or ticket.get("status") != "ok":
+        error = ((ticket or {}).get("details") or {}).get("error")
+        if error == "DeviceNotRegistered":
+            # App disinstallata o token scaduto: inutile riprovare, si toglie il token
+            await db.users.update_one({"user_id": user_id}, {"$unset": {"push_token": "", "push_token_updated": ""}})
+        logger.error(f"Push notification not delivered to {user_id}: {error or result}")
+        return False
+
+    logger.info(f"Push notification sent to {user_id}: {title}")
+    return True
+
 
 async def send_push_to_multiple(user_ids: list, title: str, body: str, data: dict = None):
     """Send push notification to multiple users"""

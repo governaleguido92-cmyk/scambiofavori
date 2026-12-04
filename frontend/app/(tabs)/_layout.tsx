@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, View, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/context/AuthContext';
 import colors from '../../src/theme/colors';
 import { tt } from '../../src/i18n/tt';
@@ -11,7 +12,13 @@ import { BadgeCelebration } from '../../src/components/BadgeCelebration';
 import { CreateMenu, CreateChoice } from '../../src/components/CreateMenu';
 
 
+const TAB_BAR_CONTENT_HEIGHT = 50;
+const TAB_BAR_PADDING_TOP = 10;
+const TAB_BAR_MIN_PADDING_BOTTOM = 10;
+
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, TAB_BAR_MIN_PADDING_BOTTOM);
   const { user, loading } = useAuth();
   const { unread } = useMessages();
   const hasStarted = useHasStarted();
@@ -52,9 +59,10 @@ export default function TabsLayout() {
           backgroundColor: colors.backgroundCard,
           borderTopWidth: 0,
           elevation: 0,
-          height: Platform.OS === 'ios' ? 90 : 70,
-          paddingBottom: Platform.OS === 'ios' ? 30 : 10,
-          paddingTop: 10,
+          // Sotto la barra va lo spazio dei tasti di sistema (Android) o della linea di Home (iPhone): altrimenti li copre.
+          height: TAB_BAR_CONTENT_HEIGHT + TAB_BAR_PADDING_TOP + bottomPadding,
+          paddingBottom: bottomPadding,
+          paddingTop: TAB_BAR_PADDING_TOP,
           // Su web (Chrome da computer) la barra non si allarga a tutto lo schermo: resta larga come un telefono, al centro.
           ...(Platform.OS === 'web' ? styles.webTabBar : null),
         },

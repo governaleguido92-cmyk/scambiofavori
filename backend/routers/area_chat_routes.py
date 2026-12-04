@@ -21,6 +21,7 @@ MAX_MESSAGES_PER_MINUTE = 6
 HIDE_AFTER_REPORTS = 3
 MAX_MESSAGES_PER_READ = 200
 DISTANCE_STEP_KM = 5  # la distanza si mostra arrotondata, mai la posizione
+CONCLUDED_POINTS_LIMIT = 3  # quanti favori conclusi (i più recenti) fissano il raggio quando non ce n'è uno aperto
 
 
 class AreaMessageBody(BaseModel):
@@ -35,22 +36,34 @@ def _aware(moment: datetime) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
+def _position_of(favor: dict) -> Optional[tuple]:
+    lat, lon = favor.get("approximate_latitude"), favor.get("approximate_longitude")
+    return None if lat is None or lon is None else (lat, lon)
+
+
 async def _reference_points(user_id: str) -> list:
-    """Posizioni (approssimate) dei favori ancora aperti di una persona: da lì si calcola il raggio di 15 km."""
+    """Posizioni (approssimate) da cui si calcola il raggio di 15 km: i favori ancora aperti di una persona e,
+    se ne ha concluso almeno uno, i più recenti tra quelli conclusi. Così il quartiere resta aperto anche
+    senza un favore in corso."""
     now = datetime.now(timezone.utc)
-    favors = await db.favors.find({
-        "status": {"$in": ["active", "accepted"]},
-        "$or": [{"creator_id": user_id}, {"accepted_by": user_id}],
-    }, {"_id": 0, "approximate_latitude": 1, "approximate_longitude": 1, "expires_at": 1, "status": 1}).to_list(100)
+    mine = {"$or": [{"creator_id": user_id}, {"accepted_by": user_id}]}
+    open_favors = await db.favors.find(
+        {"status": {"$in": ["active", "accepted"]}, **mine},
+        {"_id": 0, "approximate_latitude": 1, "approximate_longitude": 1, "expires_at": 1, "status": 1},
+    ).to_list(100)
     points = []
-    for favor in favors:
-        if favor.get("approximate_latitude") is None or favor.get("approximate_longitude") is None:
-            continue
+    for favor in open_favors:
         expires = favor.get("expires_at")
         if favor["status"] == "active" and expires and _aware(expires) < now:
             continue
-        points.append((favor["approximate_latitude"], favor["approximate_longitude"]))
-    return points
+        if _position_of(favor):
+            points.append(_position_of(favor))
+    if points:
+        return points
+    concluded = await db.favors.find(
+        {"status": "completed", **mine}, {"_id": 0, "approximate_latitude": 1, "approximate_longitude": 1},
+    ).sort("completed_at", -1).to_list(CONCLUDED_POINTS_LIMIT)
+    return [position for position in map(_position_of, concluded) if position]
 
 
 async def _require_access(user_id: str) -> list:
@@ -58,7 +71,8 @@ async def _require_access(user_id: str) -> list:
     if not points:
         raise HTTPException(
             status_code=403,
-            detail="Il quartiere è aperto a chi ha un favore attivo: pubblica o accetta un favore per entrare.",
+            # La frase «favore attivo» la riconoscono le app già installate: non cambiarla.
+            detail="Il quartiere è aperto a chi ha un favore attivo o ne ha già concluso uno: pubblica o accetta un favore per entrare.",
         )
     return points
 
