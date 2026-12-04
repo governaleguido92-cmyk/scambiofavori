@@ -1,6 +1,6 @@
 import { GranelloIcon } from '../../src/components/GranelloIcon';
 import React, { useState, useCallback, useMemo } from 'react';
-import { Alert, View, Text, TouchableOpacity, ScrollView, Share, RefreshControl } from 'react-native';
+import { Alert, View, Text, TouchableOpacity, ScrollView, Share, RefreshControl, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +20,7 @@ import { ReferralModal } from '../../src/components/profile/ReferralModal';
 import { BioCard } from '../../src/components/profile/BioCard';
 import { SectionTitle } from '../../src/components/profile/SectionTitle';
 import { styles } from '../../src/styles/profile.styles';
-import { SUPPORTER_PURCHASE_ENABLED } from '../../src/utils/features';
+import { SUPPORTER_PURCHASE_ENABLED, SUPPORT_WEB_LINK_ENABLED, SUPPORT_WEB_URL } from '../../src/utils/features';
 import { logger } from '../../src/utils/logger';
 import { notify } from '../../src/utils/notify';
 import { tt, tx } from '../../src/i18n/tt';
@@ -294,6 +294,28 @@ export default function ProfileScreen() {
               </View>
             </View>
             <Ionicons name="chevron-forward" size={24} color={colors.primary} />
+          </TouchableOpacity>
+        )}
+
+        {/* Su Android niente acquisto nell'app: un semplice link alla pagina del progetto sul sito */}
+        {SUPPORT_WEB_LINK_ENABLED && (
+          <TouchableOpacity
+            style={styles.supporterCard}
+            onPress={() => { Linking.openURL(SUPPORT_WEB_URL).catch(() => undefined); }}
+            accessibilityRole="link"
+            accessibilityLabel={tt('Sostieni il progetto, apre il sito')}
+            data-testid="support-web-link"
+          >
+            <View style={styles.referralLeft}>
+              <View style={styles.supporterIconWrapper}>
+                <Ionicons name="heart" size={32} color={colors.primary} />
+              </View>
+              <View style={{ flexShrink: 1 }}>
+                <Text style={styles.supporterTitle}>{tt('Sostieni il progetto')}</Text>
+                <Text style={styles.supporterSubtitle}>{tt('Scopri come aiutarci sul sito')}</Text>
+              </View>
+            </View>
+            <Ionicons name="open-outline" size={22} color={colors.primary} />
           </TouchableOpacity>
         )}
 
