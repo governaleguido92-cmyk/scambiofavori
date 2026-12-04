@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   label: { flex: 1, color: colors.textPrimary, fontSize: 14, fontWeight: '500' },
   labelDone: { color: colors.textMuted, textDecorationLine: 'line-through' },
   required: {
-    color: colors.background, backgroundColor: colors.accent, fontSize: 11, fontWeight: '800',
+    color: colors.onAccent, backgroundColor: colors.accent, fontSize: 11, fontWeight: '800',
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden',
   },
 });

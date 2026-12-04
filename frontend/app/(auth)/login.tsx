@@ -2,18 +2,17 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   ActivityIndicator,
-} from 'react-native';
+ Image } from 'react-native';
+import { AppTextInput as TextInput } from '../../src/components/AppTextInput';
 import { useRouter, Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'react-native';
 import { useAuth } from '../../src/context/AuthContext';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
@@ -226,7 +225,7 @@ export default function LoginScreen() {
               disabled={isLoading}
             >
               {isLoading ? (
-                <ActivityIndicator color={colors.background} />
+                <ActivityIndicator color={colors.onAccent} />
               ) : (
                 <Text style={styles.loginButtonText}>{tt('Accedi')}</Text>
               )}
@@ -342,7 +341,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   loginButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
     borderRadius: 12,
     height: 56,
     justifyContent: 'center',
@@ -350,7 +349,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   loginButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 18,
     fontWeight: 'bold',
   },

@@ -71,5 +71,5 @@ const styles = StyleSheet.create({
   level: { color: colors.textPrimary, fontSize: 14, fontWeight: '800' },
   line: { color: colors.textSecondary, fontSize: 13, marginTop: 6 },
   button: { marginTop: 10, alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accent },
-  buttonText: { color: colors.background, fontSize: 13, fontWeight: '800' },
+  buttonText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
 });

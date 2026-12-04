@@ -10,8 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "it.scambiofavori.app",
-      "buildNumber": "21",
-      "deploymentTarget": "16.0",
+      "buildNumber": "22",
       "infoPlist": {
         "NSCameraUsageDescription": "Questa app usa la fotocamera per scansionare codici QR per completare i favori.",
         "NSPhotoLibraryUsageDescription": "Questa app accede alla libreria foto per impostare la foto del profilo.",
@@ -56,7 +55,7 @@
       },
       "package": "it.scambiofavori.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 22,
+      "versionCode": 23,
       "permissions": [
         "CAMERA",
         "ACCESS_FINE_LOCATION",
@@ -116,6 +115,13 @@
       "eas": {
         "projectId": "451c9e7f-fa11-4914-a8f0-7ff3d07cde8f"
       }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/451c9e7f-fa11-4914-a8f0-7ff3d07cde8f",
+      "fallbackToCacheTimeout": 0
     }
   }
 }

@@ -21,11 +21,14 @@ MAX_MESSAGES_PER_MINUTE = 6
 HIDE_AFTER_REPORTS = 3
 MAX_MESSAGES_PER_READ = 200
 DISTANCE_STEP_KM = 5  # la distanza si mostra arrotondata, mai la posizione
+REPLY_PREVIEW_LENGTH = 80  # quanto del messaggio originale si mostra sopra la risposta
+NOTIFICATION_PREVIEW_LENGTH = 60
 CONCLUDED_POINTS_LIMIT = 3  # quanti favori conclusi (i più recenti) fissano il raggio quando non ce n'è uno aperto
 
 
 class AreaMessageBody(BaseModel):
     content: str
+    reply_to: Optional[str] = None  # id del messaggio a cui si risponde
 
 
 class AreaReportBody(BaseModel):
@@ -115,6 +118,8 @@ async def read_area_chat(since: Optional[str] = Query(default=None), current_use
             "mine": mine,
             "distance_km": None if mine else max(DISTANCE_STEP_KM, round(distance / DISTANCE_STEP_KM) * DISTANCE_STEP_KM),
             "off_app_contact": bool(message.get("off_app_contact")),
+            "reply_to": message.get("reply_to"),
+            "reply_preview": message.get("reply_preview"),
         })
         if len(visible) >= MAX_MESSAGES_PER_READ:
             break
@@ -135,11 +140,15 @@ async def write_area_chat(body: AreaMessageBody, current_user: User = Depends(ge
     if recent >= MAX_MESSAGES_PER_MINUTE:
         raise HTTPException(status_code=429, detail="Stai scrivendo troppo in fretta: aspetta un minuto.")
 
+    target = await _reply_target(body.reply_to, now) if body.reply_to else None
+
     message = {
         "message_id": f"area_{uuid.uuid4().hex[:12]}",
         "author_id": current_user.user_id,
         "author_name": current_user.name,
         "content": content,
+        "reply_to": target["message_id"] if target else None,
+        "reply_preview": _preview_of(target),
         "latitude": points[0][0],
         "longitude": points[0][1],
         "off_app_contact": contains_off_app_contact(content),
@@ -150,6 +159,8 @@ async def write_area_chat(body: AreaMessageBody, current_user: User = Depends(ge
     await db.area_messages.insert_one(message)
     await ensure_area_indexes()
     await update_last_activity(current_user.user_id)
+    if target:
+        await _notify_reply(target, current_user, content, message["message_id"], now)
     return {"message_id": message["message_id"], "created_at": now.isoformat()}
 
 
@@ -184,6 +195,52 @@ async def report_area_message(request: Request, message_id: str, body: AreaRepor
 
 
 _indexes_ready = False
+
+
+def _shorten(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit].rstrip() + "…"
+
+
+def _preview_of(target: Optional[dict]) -> Optional[dict]:
+    if not target:
+        return None
+    return {"author_name": target["author_name"], "content": _shorten(target["content"], REPLY_PREVIEW_LENGTH)}
+
+
+async def _reply_target(message_id: str, now: datetime) -> dict:
+    """Il messaggio a cui si risponde: deve esistere, non essere nascosto né scaduto."""
+    target = await db.area_messages.find_one({"message_id": message_id, "hidden": {"$ne": True}}, {"_id": 0})
+    if not target or _aware(target["expires_at"]) <= now:
+        raise HTTPException(status_code=404, detail="Il messaggio a cui rispondi non c'è più")
+    return target
+
+
+async def _notify_reply(target: dict, replier: "User", content: str, reply_id: str, now: datetime) -> None:
+    """Chi ha scritto il messaggio originale trova la risposta nell'icona della casa (e come notifica sul telefono).
+    La notifica punta alla risposta (non all'originale): toccandola si apre quel messaggio, con il testo citato sopra."""
+    author_id = target["author_id"]
+    if author_id == replier.user_id or replier.user_id in await get_blocked_user_ids(author_id):
+        return
+    text = f"{replier.name} ti ha risposto: «{_shorten(content, NOTIFICATION_PREVIEW_LENGTH)}»"
+    await db.notifications.insert_one({
+        "notification_id": f"notif_{uuid.uuid4().hex[:12]}", "user_id": author_id, "type": "area_reply",
+        "title": "Risposta nel quartiere", "message": text, "related_id": reply_id, "read": False, "created_at": now,
+    })
+    await send_push_notification(author_id, "Risposta nel quartiere", text, {"type": "area_reply", "message_id": reply_id})
+
+
+@api_router.get("/area-chat/unread")
+async def unread_area_replies(current_user: User = Depends(get_current_user)):
+    """Quante risposte nuove hai nel quartiere: il numero che compare sull'icona della casa."""
+    count = await db.notifications.count_documents({"user_id": current_user.user_id, "type": "area_reply", "read": False})
+    return {"count": count}
+
+
+@api_router.post("/area-chat/seen")
+async def mark_area_replies_seen(current_user: User = Depends(get_current_user)):
+    """Aprendo il quartiere le risposte si considerano viste."""
+    await db.notifications.update_many({"user_id": current_user.user_id, "type": "area_reply", "read": False}, {"$set": {"read": True}})
+    return {"ok": True}
 
 
 async def ensure_area_indexes() -> None:

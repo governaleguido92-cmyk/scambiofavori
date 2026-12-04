@@ -1,6 +1,6 @@
 import { avatarColors } from '../../../src/utils/avatarColor';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +15,7 @@ import { badgeIconName } from '../../../src/components/profile/BadgeShelf';
 import { ReportModal } from '../../../src/components/ReportModal';
 import { GranelloIcon } from '../../../src/components/GranelloIcon';
 import { InfoButton } from '../../../src/components/InfoButton';
+import { ScreenHeader, HeaderIconButton } from '../../../src/components/ScreenHeader';
 
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 
@@ -97,17 +98,11 @@ export default function NeighborProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => goBackOrHome(router)} accessibilityRole="button" accessibilityLabel={tt('Indietro')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{tt('Profilo')}</Text>
-        {!mine && profile ? (
-          <TouchableOpacity onPress={openMenu} accessibilityRole="button" accessibilityLabel={tt('Altre azioni')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <Ionicons name="ellipsis-vertical" size={22} color={colors.textPrimary} />
-          </TouchableOpacity>
-        ) : <View style={{ width: 22 }} />}
-      </View>
+      <ScreenHeader
+        title={tt('Profilo')}
+        onBack={() => goBackOrHome(router)}
+        right={!mine && profile ? <HeaderIconButton icon="ellipsis-vertical" label={tt('Altre azioni')} onPress={openMenu} testID="neighbor-menu" /> : undefined}
+      />
 
       {loading ? (
         <ActivityIndicator size="large" color={colors.accent} style={{ marginTop: 40 }} />
@@ -194,7 +189,7 @@ export default function NeighborProfileScreen() {
                 {profile.badge_details.map((badge) => (
                   <View key={badge.id} style={styles.badge}>
                     <View style={[styles.badgeIcon, { backgroundColor: badge.color }]}>
-                      <Ionicons name={badgeIconName(badge.icon) as any} size={22} color={colors.background} />
+                      <Ionicons name={badgeIconName(badge.icon) as any} size={22} color={colors.onAccent} />
                     </View>
                     <Text style={styles.badgeName} numberOfLines={2}>{tt(badge.name)}</Text>
                   </View>

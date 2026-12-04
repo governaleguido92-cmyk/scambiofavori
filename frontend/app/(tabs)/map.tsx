@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +9,6 @@ import { api, Favor } from '../../src/services/api';
 import { offlineCache } from '../../src/utils/offlineCache';
 import colors from '../../src/theme/colors';
 import { MapMarkersSkeleton } from '../../src/components/Skeleton';
-import { BrandLogo } from '../../src/components/BrandLogo';
 import { useTranslation } from 'react-i18next';
 import { logger } from '../../src/utils/logger';
 import { tt, tx } from '../../src/i18n/tt';
@@ -20,6 +19,7 @@ import { FavorCard } from '../../src/components/FavorCard';
 import { FavorTypeTabs, FavorType } from '../../src/components/FavorTypeTabs';
 import { sortFavors } from '../../src/utils/favorSections';
 import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM, formatRadius, pickWidenedRadius, withinRadius } from '../../src/utils/radius';
+import { ScreenHeader, HeaderIconButton } from '../../src/components/ScreenHeader';
 
 
 type Coordinates = { latitude: number; longitude: number };
@@ -146,20 +146,11 @@ export default function MapScreen() {
         )}
         ListHeaderComponent={
       <>
-        <View style={styles.header}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <BrandLogo />
-            <View>
-              <Text style={styles.title}>{t('map.title')}</Text>
-              <Text style={styles.subtitle}>
-                {visibleFavors.length}{' '}{tt('favori nelle vicinanze')}
-              </Text>
-            </View>
-          </View>
-          <TouchableOpacity style={styles.refreshButton} onPress={loadFavors} accessibilityRole="button" accessibilityLabel={tt('Aggiorna')}>
-            <Ionicons name="refresh" size={24} color={colors.lime} />
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader
+          title={t('map.title')}
+          subtitle={`${visibleFavors.length} ${tt('favori nelle vicinanze')}`}
+          right={<HeaderIconButton icon="refresh" label={tt('Aggiorna')} onPress={loadFavors} testID="map-refresh" />}
+        />
 
         <View style={styles.tabsWrap}>
           <FavorTypeTabs value={selectedType} onChange={setSelectedType} hideHint />

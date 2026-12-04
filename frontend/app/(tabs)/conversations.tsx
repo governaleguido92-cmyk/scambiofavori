@@ -3,19 +3,19 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   FlatList,
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { AppTextInput as TextInput } from '../../src/components/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
+import { api, ContactSummary } from '../../src/services/api';
 import { useMessages } from '../../src/context/MessagesContext';
-import { BrandLogo } from '../../src/components/BrandLogo';
 import colors from '../../src/theme/colors';
 import {
   ConversationFilter,
@@ -30,8 +30,10 @@ import { goBackOrHome } from '../../src/utils/navigation';
 import { useLiveRefresh } from '../../src/hooks/useLiveRefresh';
 import { StartGate } from '../../src/components/StartGate';
 import { useHasStarted } from '../../src/hooks/useHasStarted';
+import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { PillTabs } from '../../src/components/PillTabs';
 
-const FILTERS: ReadonlyArray<{ key: ConversationFilter; label: string }> = [
+const FILTERS: readonly { key: ConversationFilter; label: string }[] = [
   { key: 'all', label: 'Tutti' },
   { key: 'unread', label: 'Non letti' },
   { key: 'closed', label: 'Conclusi' },
@@ -57,13 +59,25 @@ const EMPTY_BY_FILTER: Record<ConversationFilter, { icon: keyof typeof Ionicons.
 
 /** Elenco delle persone con cui hai scritto, una riga per favore. Se il favore è concluso la chat è solo da leggere. */
 function ConversationsScreen() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const router = useRouter();
   const { conversations, loading, failed, refresh } = useMessages();
   useLiveRefresh(refresh);  // elenco delle conversazioni aggiornato ogni 3 secondi
   const [filter, setFilter] = useState<ConversationFilter>('all');
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  // Conversazioni nate da un avviso o da un evento del quartiere
+  const [contacts, setContacts] = useState<ContactSummary[]>([]);
+  const loadContacts = useCallback(async () => {
+    if (!token) return;
+    try {
+      setContacts((await api.getContacts(token)).threads.slice(0, MAX_CONTACTS_SHOWN));
+    } catch {
+      // Senza rete si tiene l'elenco di prima
+    }
+  }, [token]);
+  useFocusEffect(useCallback(() => { void loadContacts(); return undefined; }, [loadContacts]));
+  useLiveRefresh(loadContacts, CONTACTS_REFRESH_MS);
 
   useFocusEffect(
     useCallback(() => {
@@ -161,18 +175,7 @@ function ConversationsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.column}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => goBackOrHome(router)}
-            accessibilityRole="button"
-            accessibilityLabel={tt('Indietro')}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <BrandLogo />
-          <Text style={styles.title}>{tt('Messaggi')}</Text>
-        </View>
+        <ScreenHeader title={tt('Messaggi')} onBack={() => goBackOrHome(router)} />
 
         <TouchableOpacity
           style={styles.squareCard}
@@ -188,6 +191,32 @@ function ConversationsScreen() {
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
         </TouchableOpacity>
+
+        {contacts.length > 0 && (
+          <View style={styles.contactsBox} data-testid="contact-threads">
+            <Text style={styles.contactsTitle}>{tt('Avvisi ed eventi')}</Text>
+            {contacts.map((thread) => (
+              <TouchableOpacity
+                key={thread.thread_id}
+                style={styles.contactRow}
+                onPress={() => router.push(`/contact/${thread.thread_id}` as never)}
+                accessibilityRole="button"
+                accessibilityLabel={`${thread.other_name}, ${thread.ref_title}${thread.unread ? `, ${tt('non letti')}` : ''}`}
+                data-testid={`contact-${thread.thread_id}`}
+              >
+                <View style={[styles.contactAvatar, { backgroundColor: avatarColors(thread.other_name).backgroundColor }]}>
+                  <Text style={[styles.contactAvatarText, { color: avatarColors(thread.other_name).color }]}>{thread.other_name.charAt(0).toUpperCase()}</Text>
+                </View>
+                <View style={styles.contactBody}>
+                  <Text style={[styles.contactName, thread.unread && styles.contactNameUnread]} numberOfLines={1}>{thread.other_name}</Text>
+                  <Text style={styles.contactRef} numberOfLines={1}>{thread.ref_title}</Text>
+                  {thread.last_message ? <Text style={styles.contactPreview} numberOfLines={1}>{thread.last_message}</Text> : null}
+                </View>
+                {thread.unread ? <View style={styles.contactDot} /> : null}
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.textPrimary} />
@@ -214,26 +243,12 @@ function ConversationsScreen() {
           )}
         </View>
 
-        <View style={styles.filters} accessibilityRole="tablist">
-          {FILTERS.map(({ key, label }) => {
-            const active = filter === key;
-            return (
-              <TouchableOpacity
-                key={key}
-                style={[styles.filter, active && styles.filterActive]}
-                onPress={() => setFilter(key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                data-testid={`conversation-filter-${key}`}
-              >
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>{tt(label)}</Text>
-                <View style={[styles.filterCount, active && styles.filterCountActive]}>
-                  <Text style={[styles.filterCountText, active && styles.filterCountTextActive]}>{counts[key]}</Text>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        <PillTabs
+          items={FILTERS.map(({ key, label }) => ({ key, label, count: counts[key] }))}
+          value={filter}
+          onChange={setFilter}
+          testIDPrefix="conversation-filter"
+        />
       </View>
 
       {loading && conversations.length === 0 && !failed ? (
@@ -253,7 +268,21 @@ function ConversationsScreen() {
   );
 }
 
+const MAX_CONTACTS_SHOWN = 5;
+const CONTACTS_REFRESH_MS = 6000;
+
 const styles = StyleSheet.create({
+  contactsBox: { marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 14, backgroundColor: colors.backgroundCard, borderWidth: 1, borderColor: colors.border, gap: 8 },
+  contactsTitle: { color: colors.textSecondary, fontSize: 12.5, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  contactAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  contactAvatarText: { fontSize: 16, fontWeight: '800' },
+  contactBody: { flex: 1 },
+  contactName: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
+  contactNameUnread: { fontWeight: '900' },
+  contactRef: { color: colors.lime, fontSize: 12.5, fontWeight: '600' },
+  contactPreview: { color: colors.textSecondary, fontSize: 13 },
+  contactDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
   squareCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -319,7 +348,7 @@ const styles = StyleSheet.create({
   },
   filterCountActive: { backgroundColor: colors.textPrimary },
   filterCountText: { color: colors.textPrimary, fontSize: 11, fontWeight: '800' },
-  filterCountTextActive: { color: colors.background },
+  filterCountTextActive: { color: colors.onAccent },
   loader: { marginTop: 48 },
   list: { width: '100%', maxWidth: 640, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 24, gap: 10 },
   row: {
@@ -359,7 +388,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: colors.background, fontSize: 12, fontWeight: '900' },
+  badgeText: { color: colors.onAccent, fontSize: 12, fontWeight: '900' },
   closedTag: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -383,7 +412,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.accent,
   },
-  retryText: { color: colors.background, fontSize: 15, fontWeight: '800' },
+  retryText: { color: colors.onAccent, fontSize: 15, fontWeight: '800' },
 });
 
 /** Si apre solo dopo il primo favore pubblicato o accettato. */

@@ -10,9 +10,9 @@ import {
   TouchableOpacity,
   RefreshControl,
   Image,
-  TextInput,
   useWindowDimensions,
 } from 'react-native';
+import { AppTextInput as TextInput } from '../../src/components/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,7 +31,7 @@ import { logger } from '../../src/utils/logger';
 import { tt, tx } from '../../src/i18n/tt';
 import { notify } from '../../src/utils/notify';
 import { getCategoryVisual, formatDistance } from '../../src/utils/favorVisual';
-import { FavorCard } from '../../src/components/FavorCard';
+import { FavorLine } from '../../src/components/FavorLine';
 import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM, pickWidenedRadius } from '../../src/utils/radius';
 import { FirstSteps } from '../../src/components/FirstSteps';
 import { hitSlopFor } from '../../src/utils/touch';
@@ -200,8 +200,8 @@ export default function HomeScreen() {
   };
 
   const renderCard = (favor: Favor) => (
-    <FavorCard
-      lean
+    <FavorLine
+      key={favor.favor_id}
       item={favor}
       currentUserId={user?.user_id}
       onPress={(f) => router.push(`/favor/${f.favor_id}`)}
@@ -252,9 +252,9 @@ export default function HomeScreen() {
       );
     }
     return (
-      <View style={styles.pairRow}>
+      <View>
         {renderCard(item.left)}
-        {item.right ? renderCard(item.right) : <View style={styles.pairSpacer} />}
+        {item.right ? renderCard(item.right) : null}
       </View>
     );
   };

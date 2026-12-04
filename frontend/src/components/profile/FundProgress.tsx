@@ -35,7 +35,7 @@ export function FundProgress({ done, unlocked }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.backgroundCard, borderRadius: 14, padding: 14, marginHorizontal: 16, marginTop: 12 },
+  card: { backgroundColor: colors.backgroundCard, borderRadius: 14, padding: 14, marginTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { color: colors.textPrimary, fontSize: 15, fontWeight: '800' },
   info: { marginLeft: 'auto' },

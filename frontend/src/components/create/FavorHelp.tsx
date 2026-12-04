@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   },
   suggestionText: { flex: 1, color: colors.textPrimary, fontSize: 13 },
   suggestionButton: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.accent },
-  suggestionButtonText: { color: colors.background, fontSize: 12, fontWeight: '800' },
+  suggestionButtonText: { color: colors.onAccent, fontSize: 12, fontWeight: '800' },
   card: {
     marginTop: 16,
     padding: 14,

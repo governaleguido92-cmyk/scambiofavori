@@ -5,9 +5,9 @@ import {
   StyleSheet,
   TouchableOpacity,
   Modal,
-  TextInput,
   ActivityIndicator,
 } from 'react-native';
+import { AppTextInput as TextInput } from './AppTextInput';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../theme/colors';
 import { tt } from '../i18n/tt';

@@ -5,10 +5,10 @@ import {
   StyleSheet,
   TouchableOpacity,
   Modal,
-  TextInput,
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { AppTextInput as TextInput } from './AppTextInput';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../services/api';
 import { notify } from '../utils/notify';
@@ -170,10 +170,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               data-testid="submit-report-button"
             >
               {submitting ? (
-                <ActivityIndicator size="small" color={colors.background} />
+                <ActivityIndicator size="small" color={colors.onAccent} />
               ) : (
                 <>
-                  <Ionicons name="send" size={16} color={colors.background} />
+                  <Ionicons name="send" size={16} color={colors.onAccent} />
                   <Text style={styles.submitButtonText}>{tt('Invia Segnalazione')}</Text>
                 </>
               )}
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   submitButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontWeight: '600',
   },
 });

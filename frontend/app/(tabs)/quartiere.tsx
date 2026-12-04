@@ -7,17 +7,16 @@ import {
   Platform,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { AppTextInput as TextInput } from '../../src/components/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { api, AreaMessage, NeighborhoodWeather } from '../../src/services/api';
-import { BrandLogo } from '../../src/components/BrandLogo';
-import colors from '../../src/theme/colors';
+import colors, { isLightTheme } from '../../src/theme/colors';
 import { tt, tx } from '../../src/i18n/tt';
 import { goBackOrHome } from '../../src/utils/navigation';
 import { notify, showRefusal } from '../../src/utils/notify';
@@ -30,6 +29,8 @@ import { useNeighborhoodCity } from '../../src/hooks/useNeighborhoodCity';
 import { serverDate } from '../../src/utils/serverDate';
 import { StartGate } from '../../src/components/StartGate';
 import { useHasStarted } from '../../src/hooks/useHasStarted';
+import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { PillTabs } from '../../src/components/PillTabs';
 
 const WEATHER_REFRESH_MS = 10 * 60 * 1000;
 
@@ -43,9 +44,10 @@ const WEATHER_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   thunder: 'thunderstorm',
 };
 const MAX_LENGTH = 300;
+const HIGHLIGHT_MS = 3500; // quanto resta evidenziato il messaggio aperto da una notifica
 
 type NeighborhoodTab = 'chat' | 'avvisi' | 'eventi' | 'vicini';
-const TABS: ReadonlyArray<NeighborhoodTab> = ['chat', 'avvisi', 'eventi', 'vicini'];
+const TABS: readonly NeighborhoodTab[] = ['chat', 'avvisi', 'eventi', 'vicini'];
 const TAB_LABELS: Record<NeighborhoodTab, string> = { chat: 'Chat', avvisi: 'Avvisi', eventi: 'Eventi', vicini: 'Vicini' };
 
 /** Quartiere: chat tra chi ha un favore attivo entro 15 km. I messaggi durano 2 giorni. */
@@ -58,22 +60,29 @@ function NeighborhoodScreen() {
   const [loading, setLoading] = useState(true);
   const [noAccess, setNoAccess] = useState<string | null>(null);
   const [text, setText] = useState('');
+  // Il messaggio a cui sto rispondendo (tocco su «Rispondi»)
+  const [replyTo, setReplyTo] = useState<AreaMessage | null>(null);
+  const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const [sending, setSending] = useState(false);
   const [weather, setWeather] = useState<NeighborhoodWeather | null>(null);
   const city = useNeighborhoodCity(token);
   const [tab, setTab] = useState<NeighborhoodTab>('chat');
-  const { tab: tabParam, compose: composeParam } = useLocalSearchParams<{ tab?: string; compose?: string }>();
+  const { tab: tabParam, compose: composeParam, message: messageParam } = useLocalSearchParams<{ tab?: string; compose?: string; message?: string }>();
+  // Il messaggio da mostrare (aperto da una notifica): si cerca nella lista, ci si scorre e si evidenzia per qualche secondo
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   // Il tasto Crea può portare direttamente a una scheda e aprire la scrittura: la richiesta vale una volta sola,
   // per quella scheda. Se poi si cambia scheda a mano, la finestra di scrittura non deve riaprirsi.
   const [composeRequest, setComposeRequest] = useState<{ tab: NeighborhoodTab; signal: string } | null>(null);
   useEffect(() => {
-    if (typeof tabParam !== 'string' || !(TABS as ReadonlyArray<string>).includes(tabParam)) return;
+    if (typeof tabParam !== 'string' || !(TABS as readonly string[]).includes(tabParam)) return;
     const target = tabParam as NeighborhoodTab;
     setTab(target);
     setComposeRequest(composeParam ? { tab: target, signal: composeParam } : null);
-    router.setParams({ tab: undefined, compose: undefined } as any);
-  }, [tabParam, composeParam]);
+    if (typeof messageParam === 'string' && messageParam) setTargetId(messageParam);
+    router.setParams({ tab: undefined, compose: undefined, message: undefined } as any);
+  }, [tabParam, composeParam, messageParam]);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -97,6 +106,12 @@ function NeighborhoodScreen() {
     }, [load])
   );
   useLiveRefresh(load);
+  useFocusEffect(
+    useCallback(() => {
+      if (token) api.markAreaSeen(token).catch(() => undefined);
+      return undefined;
+    }, [token])
+  );
 
   // Il meteo si aggiorna ogni 10 minuti; se non è disponibile la scheda semplicemente non compare
   useFocusEffect(
@@ -111,17 +126,29 @@ function NeighborhoodScreen() {
   );
 
   useEffect(() => {
-    if (messages.length > lastCount.current) setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
+    if (messages.length > lastCount.current && !targetId) setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100);
     lastCount.current = messages.length;
-  }, [messages.length]);
+  }, [messages.length, targetId]);
+
+  // Arrivati da una notifica: si scorre fino al messaggio e lo si evidenzia per qualche secondo
+  useEffect(() => {
+    if (!targetId || messages.length === 0) return;
+    const index = messages.findIndex((message) => message.message_id === targetId);
+    setTargetId(null);
+    if (index < 0) return; // il messaggio non c'è più (scaduto o nascosto): si resta in fondo alla chat
+    setHighlightedId(targetId);
+    setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0.35, animated: true }), 150);
+    setTimeout(() => setHighlightedId(null), HIGHLIGHT_MS);
+  }, [targetId, messages]);
 
   const send = async () => {
     const content = text.trim();
     if (!token || !content || sending) return;
     setSending(true);
     try {
-      await api.postAreaChat(content, token);
+      await api.postAreaChat(content, token, replyTo?.message_id);
       setText('');
+      setReplyTo(null);
       await load();
     } catch (error: any) {
       showRefusal(tt('Messaggio non inviato'), error?.message || tt('Riprova tra poco.'), tt('Ho capito'));
@@ -130,10 +157,16 @@ function NeighborhoodScreen() {
     }
   };
 
+  const startReply = (message: AreaMessage) => {
+    setReplyTo(message);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
   const openMenu = (message: AreaMessage) => {
     if (message.mine || !token) return;
     Alert.alert(message.author_name, tt('Cosa vuoi fare con questo messaggio?'), [
       { text: tt('Annulla'), style: 'cancel' },
+      { text: tt('Rispondi'), onPress: () => startReply(message) },
       {
         text: tt('Segnala il messaggio'),
         onPress: async () => {
@@ -166,7 +199,7 @@ function NeighborhoodScreen() {
     return (
       <View style={[styles.row, item.mine ? styles.rowMine : styles.rowOther]}>
         <TouchableOpacity
-          style={[styles.bubble, item.mine ? styles.bubbleMine : styles.bubbleOther]}
+          style={[styles.bubble, item.mine ? styles.bubbleMine : styles.bubbleOther, item.message_id === highlightedId && styles.bubbleHighlighted]}
           onLongPress={() => openMenu(item)}
           onPress={() => openMenu(item)}
           disabled={item.mine}
@@ -179,6 +212,12 @@ function NeighborhoodScreen() {
               {item.distance_km ? `  ·  ${tx('circa {0} km', [item.distance_km])}` : ''}
             </Text>
           )}
+          {item.reply_preview ? (
+            <View style={[styles.quote, item.mine && styles.quoteMine]} data-testid="area-reply-quote">
+              <Text style={[styles.quoteAuthor, item.mine && styles.quoteMineAuthor]} numberOfLines={1}>{item.reply_preview.author_name}</Text>
+              <Text style={styles.quoteText} numberOfLines={2}>{item.reply_preview.content}</Text>
+            </View>
+          ) : null}
           <Text style={styles.content}>{item.content}</Text>
           {item.off_app_contact && !item.mine && (
             <View style={styles.offApp}>
@@ -188,7 +227,14 @@ function NeighborhoodScreen() {
               </Text>
             </View>
           )}
-          <Text style={styles.time}>{time}</Text>
+          <View style={styles.metaRow}>
+            {!item.mine ? (
+              <TouchableOpacity onPress={() => startReply(item)} accessibilityRole="button" accessibilityLabel={tx('Rispondi a {0}', [item.author_name])} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} data-testid="area-reply-button">
+                <Text style={styles.replyLink}>{tt('Rispondi')}</Text>
+              </TouchableOpacity>
+            ) : <View />}
+            <Text style={styles.time}>{time}</Text>
+          </View>
         </TouchableOpacity>
       </View>
     );
@@ -196,30 +242,19 @@ function NeighborhoodScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            onPress={() => goBackOrHome(router)}
-            accessibilityRole="button"
-            accessibilityLabel={tt('Indietro')}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <BrandLogo />
-          <View style={styles.titleBlock}>
-            <Text style={styles.title} numberOfLines={1} accessibilityRole="header">{tt('Il Nostro Quartiere')}</Text>
-            {city ? (
-              <View style={styles.cityRow} accessibilityLabel={tx('Paese del quartiere: {0}', [city])} data-testid="neighborhood-city">
-                <Ionicons name="location" size={14} color={colors.accent} />
-                <Text style={styles.city} numberOfLines={1}>{tx('{0} e dintorni', [city])}</Text>
-              </View>
-            ) : (
-              <Text style={styles.subtitle} numberOfLines={1}>{tt('Tutto quello che succede intorno a te')}</Text>
-            )}
-          </View>
-          <NeighborhoodInfo autoOpen={!composeParam} />
-        </View>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScreenHeader
+          title={tt('Il Nostro Quartiere')}
+          onBack={() => goBackOrHome(router)}
+          subtitle={city ? undefined : tt('Tutto quello che succede intorno a te')}
+          subtitleNode={city ? (
+            <View style={styles.cityRow} accessibilityLabel={tx('Paese del quartiere: {0}', [city])} data-testid="neighborhood-city">
+              <Ionicons name="location" size={14} color={colors.accent} />
+              <Text style={styles.city} numberOfLines={1}>{tx('{0} e dintorni', [city])}</Text>
+            </View>
+          ) : undefined}
+          right={<NeighborhoodInfo autoOpen={!composeParam} />}
+        />
 
         {/* Meteo in una riga sola: il quartiere sono i messaggi, non le previsioni */}
         {weather && (
@@ -252,23 +287,16 @@ function NeighborhoodScreen() {
           </View>
         )}
 
-        <View style={styles.tabs} accessibilityRole="tablist">
-          {TABS.map((key) => (
-            <TouchableOpacity
-              key={key}
-              style={[styles.tab, tab === key && styles.tabActive]}
-              onPress={() => {
-                setTab(key);
-                setComposeRequest(null);
-              }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === key }}
-              data-testid={`neighborhood-tab-${key}`}
-            >
-              <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{tt(TAB_LABELS[key])}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <PillTabs
+          items={TABS.map((key) => ({ key, label: TAB_LABELS[key] }))}
+          value={tab}
+          onChange={(key) => {
+            setTab(key);
+            setComposeRequest(null);
+          }}
+          fill
+          testIDPrefix="neighborhood-tab"
+        />
 
         {tab === 'avvisi' ? (
           <NewsTab token={token} composeSignal={composeRequest?.tab === 'avvisi' ? composeRequest.signal : undefined} />
@@ -289,6 +317,7 @@ function NeighborhoodScreen() {
               data={messages}
               keyExtractor={(item) => item.message_id}
               renderItem={renderItem}
+              onScrollToIndexFailed={(info) => listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true })}
               contentContainerStyle={messages.length === 0 ? styles.emptyContainer : styles.list}
               ListEmptyComponent={
                 <View style={styles.empty}>
@@ -307,8 +336,21 @@ function NeighborhoodScreen() {
               <Ionicons name="hand-left" size={14} color={colors.accent} />
               <Text style={styles.askHelpText}>{tt('Ti serve una mano? Chiedi un favore')}</Text>
             </TouchableOpacity>
+            {replyTo ? (
+              <View style={styles.replyBar} data-testid="area-reply-bar">
+                <Ionicons name="arrow-undo" size={16} color={colors.accent} />
+                <View style={styles.replyBarText}>
+                  <Text style={styles.replyBarTitle} numberOfLines={1}>{tx('Rispondi a {0}', [replyTo.author_name])}</Text>
+                  <Text style={styles.replyBarPreview} numberOfLines={1}>{replyTo.content}</Text>
+                </View>
+                <TouchableOpacity onPress={() => setReplyTo(null)} accessibilityRole="button" accessibilityLabel={tt('Annulla la risposta')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                  <Ionicons name="close" size={20} color={colors.textSecondary} />
+                </TouchableOpacity>
+              </View>
+            ) : null}
             <View style={styles.composer}>
               <TextInput
+                ref={inputRef}
                 style={styles.input}
                 value={text}
                 onChangeText={setText}
@@ -327,7 +369,7 @@ function NeighborhoodScreen() {
                 accessibilityLabel={tt('Invia')}
                 data-testid="square-send"
               >
-                {sending ? <ActivityIndicator color={colors.background} /> : <Ionicons name="send" size={20} color={colors.background} />}
+                {sending ? <ActivityIndicator color={colors.onAccent} /> : <Ionicons name="send" size={20} color={colors.onAccent} />}
               </TouchableOpacity>
             </View>
           </>
@@ -338,6 +380,17 @@ function NeighborhoodScreen() {
 }
 
 const styles = StyleSheet.create({
+  quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 8, marginBottom: 6, opacity: 0.9 },
+  quoteMine: { borderLeftColor: colors.textPrimary },
+  quoteMineAuthor: { color: colors.textPrimary },
+  quoteAuthor: { color: colors.accent, fontSize: 12, fontWeight: '800' },
+  quoteText: { color: colors.textSecondary, fontSize: 13 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginTop: 4 },
+  replyLink: { color: colors.accent, fontSize: 12, fontWeight: '800' },
+  replyBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 10, marginTop: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.backgroundLight },
+  replyBarText: { flex: 1 },
+  replyBarTitle: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
+  replyBarPreview: { color: colors.textSecondary, fontSize: 12.5 },
   container: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
@@ -354,7 +407,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 999, backgroundColor: colors.backgroundCard },
   tabActive: { backgroundColor: colors.accent },
   tabText: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
-  tabTextActive: { color: colors.background, fontWeight: '800' },
+  tabTextActive: { color: colors.onAccent, fontWeight: '800' },
   loader: { marginTop: 40 },
   list: { paddingHorizontal: 12, paddingBottom: 8 },
   emptyContainer: { flexGrow: 1, justifyContent: 'center' },
@@ -365,8 +418,10 @@ const styles = StyleSheet.create({
   rowMine: { justifyContent: 'flex-end' },
   rowOther: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '82%', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14 },
-  bubbleMine: { backgroundColor: colors.accentDark },
+  // Nella versione chiara l'arancione pieno: il testo scuro sull'arancione scuro non si legge
+  bubbleMine: { backgroundColor: isLightTheme ? colors.accent : colors.accentDark },
   bubbleOther: { backgroundColor: colors.backgroundCard },
+  bubbleHighlighted: { borderWidth: 2, borderColor: colors.accent },
   author: { color: colors.lime, fontSize: 12, fontWeight: '700', marginBottom: 2 },
   content: { color: colors.textPrimary, fontSize: 15, lineHeight: 20 },
   time: { color: colors.textMuted, fontSize: 11, alignSelf: 'flex-end', marginTop: 4 },

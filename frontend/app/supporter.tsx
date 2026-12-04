@@ -19,8 +19,8 @@ import colors from '../src/theme/colors';
 import { logger } from '../src/utils/logger';
 import { SUPPORTER_PURCHASE_ENABLED } from '../src/utils/features';
 import { notify } from '../src/utils/notify';
-import { BrandLogo } from '../src/components/BrandLogo';
 import { goBackOrHome } from '../src/utils/navigation';
+import { ScreenHeader } from '../src/components/ScreenHeader';
 
 function SupporterContent() {
   const { user, token, refreshUser } = useAuth();
@@ -199,16 +199,7 @@ function SupporterContent() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <TouchableOpacity onPress={() => goBackOrHome(router)} style={styles.backButton}>
-              <Ionicons name="arrow-back" size={24} color={colors.white} />
-            </TouchableOpacity>
-            <BrandLogo />
-          </View>
-          <Text style={styles.headerTitle}>Sostieni il Progetto</Text>
-        </View>
+        <ScreenHeader title="Sostieni il Progetto" onBack={() => goBackOrHome(router)} />
 
         {/* Hero Section */}
         <View style={styles.heroSection}>
@@ -348,10 +339,10 @@ function SupporterContent() {
             data-testid="subscribe-button"
           >
             {loading ? (
-              <ActivityIndicator size="small" color={colors.background} />
+              <ActivityIndicator size="small" color={colors.onAccent} />
             ) : (
               <>
-                <Ionicons name="heart" size={24} color={colors.background} />
+                <Ionicons name="heart" size={24} color={colors.onAccent} />
                 <Text style={styles.subscribeButtonText}>Sostieni Ora - 1€/mese</Text>
               </>
             )}
@@ -542,7 +533,7 @@ const styles = StyleSheet.create({
   subscribeButtonText: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.background,
+    color: colors.onAccent,
   },
   supporterActive: {
     backgroundColor: colors.accentMuted,

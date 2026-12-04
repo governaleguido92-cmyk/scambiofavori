@@ -25,8 +25,10 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://scambio-di-favori-api.onrender.com"
-      }
+        "EXPO_PUBLIC_BACKEND_URL": "https://scambio-di-favori-api.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "864930489130-hg6stj6bsp1lfgnblg7asg4nd01kbu48.apps.googleusercontent.com"
+      },
+      "channel": "preview"
     },
     "production": {
       "distribution": "store",
@@ -40,8 +42,10 @@
         "image": "latest"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://scambio-di-favori-api.onrender.com"
-      }
+        "EXPO_PUBLIC_BACKEND_URL": "https://scambio-di-favori-api.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "864930489130-hg6stj6bsp1lfgnblg7asg4nd01kbu48.apps.googleusercontent.com"
+      },
+      "channel": "production"
     },
     "production-android": {
       "distribution": "store",
@@ -50,8 +54,10 @@
         "image": "latest"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://scambio-di-favori-api.onrender.com"
-      }
+        "EXPO_PUBLIC_BACKEND_URL": "https://scambio-di-favori-api.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "864930489130-hg6stj6bsp1lfgnblg7asg4nd01kbu48.apps.googleusercontent.com"
+      },
+      "channel": "production"
     },
     "production-ios": {
       "distribution": "store",
@@ -61,8 +67,10 @@
         "image": "latest"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://scambio-di-favori-api.onrender.com"
-      }
+        "EXPO_PUBLIC_BACKEND_URL": "https://scambio-di-favori-api.onrender.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "864930489130-hg6stj6bsp1lfgnblg7asg4nd01kbu48.apps.googleusercontent.com"
+      },
+      "channel": "production"
     }
   },
   "submit": {

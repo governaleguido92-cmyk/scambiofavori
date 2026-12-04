@@ -1,38 +1,40 @@
-import { readableTextColor } from '../../src/utils/readableColor';
 import { GranelloIcon } from '../../src/components/GranelloIcon';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  ActivityIndicator,
   Alert,
-  Switch,
   Modal,
+  Image,
+  StyleSheet,
 } from 'react-native';
+import { AppTextInput as TextInput } from '../../src/components/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { openPhoneVerificationIfNeeded } from '../../src/utils/phoneRequired';
-import { BrandLogo } from '../../src/components/BrandLogo';
-import { DescriptionPrompts, DurationSuggestion, PrePublishCheck, SafetyTips } from '../../src/components/create/FavorHelp';
+import { DescriptionPrompts, PrePublishCheck } from '../../src/components/create/FavorHelp';
+import { ComposerSheets, ComposerSheetName } from '../../src/components/create/ComposerSheets';
+import { ComposerToolbar, ToolbarTool } from '../../src/components/create/ComposerToolbar';
+import { ComposerTopBar } from '../../src/components/create/ComposerTopBar';
+import { InfoLine } from '../../src/components/InfoButton';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useAuth } from '../../src/context/AuthContext';
 import { useNetworkStatus } from '../../src/hooks/useNetworkStatus';
 import { useTranslation } from 'react-i18next';
-import { api, Category, Favor, CURRENCY_NAME } from '../../src/services/api';
+import { api, Category, Favor, CURRENCY_NAME, getImageUrl } from '../../src/services/api';
 import { styles } from '../../src/styles/create.styles';
-import { FavorCard } from '../../src/components/FavorCard';
-import { getCategoryVisual } from '../../src/utils/favorVisual';
+import { avatarColors } from '../../src/utils/avatarColor';
 import { getTitleExamples } from '../../src/utils/favorExamples';
+import { getSafetyTips } from '../../src/utils/favorHelp';
 import { granelliWord } from '../../src/utils/granelli';
+import { goBackOrHome } from '../../src/utils/navigation';
 import {
-  DEFAULT_VALIDITY_HOURS, HOURS_PER_DAY, MAX_VALIDITY_HOURS, MIN_VALIDITY_HOURS,
-  formatValidity, nearestValidityStep, stepValidity, validityDaysFor,
+  DEFAULT_VALIDITY_HOURS, HOURS_PER_DAY, formatValidity, nearestValidityStep, validityDaysFor,
 } from '../../src/utils/favorValidity';
 import colors from '../../src/theme/colors';
 import { logger } from '../../src/utils/logger';
@@ -45,6 +47,11 @@ const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 500;
 const HOUR_MS = 60 * 60 * 1000;
 const MIN_HOURS = 1; // si va di ora in ora, niente mezze ore
+const AVATAR_SIZE = 44;
+const TYPE_BUTTONS: readonly { kind: 'offer' | 'request'; icon: keyof typeof Ionicons.glyphMap; label: string; hint: string }[] = [
+  { kind: 'offer', icon: 'gift', label: 'Dono un favore', hint: 'Guadagni' },
+  { kind: 'request', icon: 'hand-left', label: 'Ricevo un favore', hint: 'Spendi' },
+];
 
 // Durata dell'annuncio: da 1 ora a 5 giorni (poi scade e i Granelli tornano liberi). Le regole stanno in favorValidity.
 const PREFILL_KEYS = ['editId', 'title', 'description', 'category', 'type', 'durationHours', 'validityDays', 'validityHours'] as const;
@@ -73,6 +80,7 @@ export default function CreateFavorScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
   const [showDebtModal, setShowDebtModal] = useState(false);
+  const [sheet, setSheet] = useState<ComposerSheetName | null>(null);
 
   // Check if user has zero granelli (can only offer, not request)
   // Granelli già promessi a favori in corso (richieste pubblicate e offerte accettate): non si possono promettere due volte
@@ -190,10 +198,6 @@ export default function CreateFavorScreen() {
       notify(t('common.error'), t('create.errorTitle'));
       return false;
     }
-    if (!description.trim()) {
-      notify(t('common.error'), t('create.errorDescription'));
-      return false;
-    }
     if (!category) {
       notify(t('common.error'), t('create.errorCategory'));
       return false;
@@ -216,7 +220,7 @@ export default function CreateFavorScreen() {
     try {
       await api.updateFavor(
         editingId,
-        { title: title.trim(), description: description.trim(), category, duration_hours: currentHours, validity_hours: validityHours, validity_days: validityDaysFor(validityHours) },
+        { title: title.trim(), description: details, category, duration_hours: currentHours, validity_hours: validityHours, validity_days: validityDaysFor(validityHours) },
         token
       );
       notify(t('common.success'), tt('Favore aggiornato!'));
@@ -277,7 +281,7 @@ export default function CreateFavorScreen() {
         {
           type,
           title: title.trim(),
-          description: description.trim(),
+          description: details,
           category,
           duration_hours: duration,
           validity_hours: validityHours,
@@ -324,6 +328,8 @@ export default function CreateFavorScreen() {
   const currentHours = Math.max(MIN_HOURS, parseInt(durationHours, 10) || MIN_HOURS);
   const granelliPreview = currentHours;
   const titleExamples = getTitleExamples(category);
+  // I dettagli sono facoltativi: senza, il titolo fa anche da descrizione
+  const details = description.trim() || title.trim();
 
   // Scheda di anteprima costruita dai campi del form, con segnaposto finché non si scrive.
   const previewFavor: Favor = {
@@ -347,30 +353,57 @@ export default function CreateFavorScreen() {
     created_at: new Date().toISOString(),
   };
 
+  const ready = title.trim().length > 0 && !!category && (editing || !!location);
+  const hoursLabel = `${currentHours} ${currentHours === 1 ? tt('ora') : tt('ore')}`;
+
+  // Barra «Aggiungi al tuo favore»: la posizione, obbligatoria, sta qui in basso come in un compositore di post
+  const tools: ToolbarTool[] = [
+    ...(editing ? [] : [{ key: 'location', icon: 'location' as const, label: location ? 'Posizione aggiunta' : 'Posizione', onPress: getLocation, needed: !location, done: !!location, busy: gettingLocation }]),
+    { key: 'category', icon: 'pricetag' as const, label: category || 'Categoria', onPress: () => setSheet('category') },
+    { key: 'duration', icon: 'time' as const, label: hoursLabel, onPress: () => setSheet('duration') },
+    { key: 'validity', icon: 'hourglass' as const, label: formatValidity(validityHours), onPress: () => setSheet('validity') },
+    { key: 'preview', icon: 'eye' as const, label: 'Anteprima', onPress: () => setSheet('preview') },
+  ];
+
+  // Le spiegazioni stanno dietro la «i» in alto
+  const infoLines: InfoLine[] = [
+    { icon: 'shield-checkmark', text: 'Gli altri vedranno solo una zona approssimata sulla mappa, non il tuo indirizzo. L\'indirizzo esatto lo condividi tu in chat.' },
+    { icon: 'time-outline', text: '1 ora = 1 Granello (Parità di Valore). L\'annuncio scade da solo dopo il tempo che scegli.' },
+    ...getSafetyTips(category).map((tip) => ({ icon: 'bulb-outline' as const, text: tip })),
+    { icon: 'shield-checkmark-outline', text: 'Pubblicando, confermi che il favore rispetta i nostri standard etici e di sicurezza' },
+  ];
+
+  const firstName = (user?.name || '').split(' ')[0];
+  const avatar = user?.picture ? (
+    <Image source={{ uri: getImageUrl(user.picture) }} style={local.avatar} />
+  ) : (
+    <View style={[local.avatar, { backgroundColor: avatarColors(user?.name).backgroundColor }]}>
+      <Text style={[local.avatarText, { color: avatarColors(user?.name).color }]}>{user?.name?.charAt(0).toUpperCase() || 'U'}</Text>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.header}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <BrandLogo />
-              <Text style={styles.title}>{editing ? tt('Modifica il favore') : t('create.title')}</Text>
-            </View>
-            <View style={styles.soliDisplay}>
-              <GranelloIcon size={18} />
-              <Text style={[styles.soliValue, isInDebt && styles.soliValueDebt]}>{user?.granelli || 0}</Text>
-            </View>
-          </View>
+        {/* Barra in alto come nel compositore di Facebook: chiudi, titolo, Pubblica */}
+        <ComposerTopBar
+          title={editing ? tt('Modifica il favore') : t('create.title')}
+          publishLabel={editing ? tt('Salva') : tt('Pubblica')}
+          ready={ready}
+          loading={isLoading}
+          disabled={blocked}
+          onClose={editing ? handleCancelEdit : () => goBackOrHome(router)}
+          onPublish={editing ? handleSave : handleCreate}
+          info={infoLines}
+        />
 
+        <ScrollView contentContainerStyle={local.content} keyboardShouldPersistTaps="handled">
           {/* Debt Warning Banner */}
           {isInDebt && (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.debtBanner}
               onPress={() => setShowDebtModal(true)}
               data-testid="debt-warning-banner"
@@ -384,198 +417,79 @@ export default function CreateFavorScreen() {
             </TouchableOpacity>
           )}
 
-          {/* Type Selector */}
-          <View style={styles.typeSelector}>
-            <TouchableOpacity
-              style={[styles.typeButton, type === 'offer' && styles.typeButtonActiveRequest, editing && type !== 'offer' && styles.typeButtonLocked]}
-              onPress={() => setType('offer')}
-              disabled={editing}
-              accessibilityState={{ selected: type === 'offer', disabled: editing }}
-            >
-              <Ionicons
-                name="gift"
-                size={24}
-                color={type === 'offer' ? colors.background : colors.accent}
-              />
-              <Text style={[styles.typeButtonText, type === 'offer' && styles.typeButtonTextActive]}>{tt('Dono un favore')}</Text>
-              <Text style={[styles.typeButtonSubtext, type === 'offer' && styles.typeButtonSubtextActive]}>{tt('Guadagni')}{' '}{CURRENCY_NAME}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.typeButton, type === 'request' && styles.typeButtonActive, editing && type !== 'request' && styles.typeButtonLocked]}
-              onPress={() => setType('request')}
-              disabled={editing}
-              accessibilityState={{ selected: type === 'request', disabled: editing }}
-            >
-              <Ionicons
-                name="hand-left"
-                size={24}
-                color={type === 'request' ? colors.background : colors.primary}
-              />
-              <Text style={[styles.typeButtonText, type === 'request' && styles.typeButtonTextActive]}>{tt('Ricevo un favore')}</Text>
-              <Text style={[styles.typeButtonSubtext, type === 'request' && styles.typeButtonSubtextActive]}>{tt('Spendi')}{' '}{CURRENCY_NAME}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Posizione: subito in alto, perché è obbligatoria e serve sapere cosa vedranno gli altri (in modifica non cambia) */}
-          {!editing && (
-          <View style={styles.inputGroup}>
-            <View style={styles.locationInfoBox}>
-              <Ionicons name="shield-checkmark" size={20} color={colors.primary} />
-              <View style={styles.locationInfoText}>
-                <Text style={styles.locationInfoTitle}>{tt('Privacy Protetta')}</Text>
-                <Text style={styles.locationInfoDescription}>{tt('Gli altri vedranno solo una zona approssimata sulla mappa, non il tuo indirizzo. L\'indirizzo esatto lo condividi tu in chat.')}</Text>
-              </View>
+          {/* Chi sei e che tipo di favore è: la «tendina» come il pubblico di un post */}
+          <View style={local.authorRow}>
+            {avatar}
+            <View style={local.authorText}>
+              <Text style={local.authorName} numberOfLines={1}>{user?.name}</Text>
             </View>
-            <TouchableOpacity
-              style={styles.locationButton}
-              onPress={getLocation}
-              disabled={gettingLocation}
-            >
-              {gettingLocation ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : (
-                <>
-                  <Ionicons name="location" size={20} color={colors.primary} />
-                  <Text style={styles.locationButtonText}>
-                    {location ? tt('Posizione aggiunta') : tt('Aggiungi posizione (obbligatoria)')}
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-            {location && (
-              <View style={styles.addressContainer}>
-                <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
-                <Text style={styles.addressText}>{tt('Posizione salvata (visibile solo sulla mappa)')}</Text>
-              </View>
-            )}
-          </View>
-          )}
-
-          {/* Title Input */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t('create.titleLabel')}</Text>
-            <TextInput
-              style={styles.input}
-              placeholder={tt('Es: Aiuto con la spesa')}
-              placeholderTextColor={colors.textMuted}
-              value={title}
-              onChangeText={setTitle}
-              maxLength={TITLE_MAX}
-            />
-            <Text style={styles.charCounter}>{title.length}/{TITLE_MAX}</Text>
-            {title.length === 0 && titleExamples.length > 0 && (
-              <View style={styles.exampleRow}>
-                <Text style={styles.exampleLabel}>{tt('Per esempio')}:</Text>
-                {titleExamples.map((example) => (
-                  <TouchableOpacity
-                    key={example}
-                    style={styles.exampleChip}
-                    onPress={() => setTitle(example)}
-                    accessibilityRole="button"
-                    accessibilityLabel={example}
-                  >
-                    <Text style={styles.exampleChipText}>{example}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
           </View>
 
-          {/* Description Input */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t('create.descriptionLabel')}</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              placeholder={tt('Descrivi il favore in dettaglio...')}
-              placeholderTextColor={colors.textMuted}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-              maxLength={DESCRIPTION_MAX}
-            />
-            <Text style={styles.charCounter}>{description.length}/{DESCRIPTION_MAX}</Text>
-            <DescriptionPrompts category={category} description={description} max={DESCRIPTION_MAX} onChange={setDescription} />
+          {/* I due tipi di favore, sempre visibili: si sceglie con un tocco */}
+          <View style={local.typeRow} accessibilityRole="radiogroup">
+            {TYPE_BUTTONS.map((option) => {
+              const active = type === option.kind;
+              return (
+                <TouchableOpacity
+                  key={option.kind}
+                  style={[local.typeButton, active && local.typeButtonActive, editing && !active && local.typeButtonLocked]}
+                  onPress={() => setType(option.kind)}
+                  disabled={editing}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active, disabled: editing }}
+                  data-testid={`create-type-${option.kind}`}
+                >
+                  <Ionicons name={option.icon} size={22} color={active ? colors.background : option.kind === 'offer' ? colors.accent : colors.primary} />
+                  <Text style={[local.typeLabel, active && local.typeLabelActive]}>{tt(option.label)}</Text>
+                  <Text style={[local.typeHint, active && local.typeHintActive]}>{tt(option.hint)} {CURRENCY_NAME}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
-          {/* Category Selector */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{t('create.categoryLabel')}</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.categoriesScroll}
-            >
-              {categories.map((cat) => {
-                const visual = getCategoryVisual(cat.name);
-                const active = category === cat.name;
-                return (
-                  <TouchableOpacity
-                    key={cat.name}
-                    style={[styles.categoryChip, active && { backgroundColor: visual.color }]}
-                    onPress={() => setCategory(cat.name)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text style={styles.categoryChipEmoji}>{visual.emoji}</Text>
-                    <Text style={[styles.categoryChipText, active && styles.categoryChipTextOnColor, active && { color: readableTextColor(visual.color) }]}>
-                      {tt(cat.name)}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+          {/* Una grande casella, senza etichette: il testo guida dice cosa scrivere */}
+          <TextInput
+            style={local.titleInput}
+            placeholder={type === 'offer' ? tx('Cosa puoi offrire, {0}?', [firstName]) : tx('Di cosa hai bisogno, {0}?', [firstName])}
+            placeholderTextColor={colors.textMuted}
+            value={title}
+            onChangeText={setTitle}
+            maxLength={TITLE_MAX}
+            multiline
+            accessibilityLabel={t('create.titleLabel')}
+            data-testid="create-title"
+          />
+          {title.length === 0 && titleExamples.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={local.examples}>
+              {titleExamples.map((example) => (
+                <TouchableOpacity key={example} style={styles.exampleChip} onPress={() => setTitle(example)} accessibilityRole="button" accessibilityLabel={example}>
+                  <Text style={styles.exampleChipText}>{example}</Text>
+                </TouchableOpacity>
+              ))}
             </ScrollView>
-          </View>
+          )}
+          <TextInput
+            style={local.detailsInput}
+            placeholder={tt('Aggiungi dettagli (facoltativo)')}
+            placeholderTextColor={colors.textMuted}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            textAlignVertical="top"
+            maxLength={DESCRIPTION_MAX}
+            accessibilityLabel={t('create.descriptionLabel')}
+            data-testid="create-details"
+          />
+          {description.length > 0 || title.length > 0 ? (
+            <DescriptionPrompts category={category} description={description} max={DESCRIPTION_MAX} onChange={setDescription} />
+          ) : null}
 
-          {/* Duration Input */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{tt('Durata Stimata')}</Text>
-            <View style={styles.durationContainer}>
-              <TouchableOpacity
-                style={styles.durationButton}
-                onPress={() => setDurationHours(String(Math.max(MIN_HOURS, currentHours - 1)))}
-              >
-                <Ionicons name="remove" size={24} color={colors.background} />
-              </TouchableOpacity>
-              <View style={styles.durationDisplay}>
-                <TextInput
-                  style={styles.durationValue}
-                  value={durationHours}
-                  onChangeText={(text) => setDurationHours(text.replace(/[^0-9]/g, ''))}
-                  onBlur={() => setDurationHours(String(currentHours))}
-                  keyboardType="number-pad"
-                  maxLength={3}
-                />
-                <Text style={styles.durationUnit}>{currentHours === 1 ? tt('ora') : tt('ore')}</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.durationButton}
-                onPress={() => setDurationHours(String(currentHours + 1))}
-              >
-                <Ionicons name="add" size={24} color={colors.background} />
-              </TouchableOpacity>
-            </View>
-            <View style={styles.parityInfo}>
-              <Ionicons name="information-circle" size={16} color={colors.primary} />
-              <Text style={styles.parityText}>{tt('1 ora = 1')}{' '}{granelliWord(1)}{' '}{tt('(Parità di Valore)')}</Text>
-            </View>
-            <DurationSuggestion category={category} hours={currentHours} onAccept={(hours) => setDurationHours(String(hours))} />
-          </View>
-
-          {/* Granelli Preview */}
-          <View style={styles.granelliPreview}>
-            <Text style={styles.granelliPreviewLabel}>
-              {type === 'offer' ? tt('Guadagnerai:') : tt('Spenderai:')}
+          {/* Quanto vale: una riga sola */}
+          <View style={local.granelliRow}>
+            <GranelloIcon size={16} />
+            <Text style={local.granelliText}>
+              {type === 'offer' ? tt('Guadagnerai:') : tt('Spenderai:')} {granelliPreview} {granelliWord(granelliPreview)}
             </Text>
-            <View style={styles.granelliPreviewValue}>
-              <GranelloIcon size={18} />
-              <Text style={styles.granelliPreviewNumber}>{granelliPreview}</Text>
-              <Text style={styles.granelliPreviewUnit}>{granelliWord(granelliPreview)}</Text>
-            </View>
           </View>
           {type === 'request' && availableGranelli < granelliPreview && (
             <Text style={[styles.fieldHint, { color: colors.accent }]}>
@@ -587,96 +501,27 @@ export default function CreateFavorScreen() {
               <Text style={[styles.fieldHint, { color: colors.accent, fontWeight: '700' }]}>{tt('Vedi i tuoi favori in corso')}</Text>
             </TouchableOpacity>
           )}
-          {type === 'request' && (
-            <Text style={styles.fieldHint}>{tt('Questi')}{' '}{CURRENCY_NAME}{' '}{tt('li paghi a chi ti aiuta, a favore completato. Ora ne hai')}{' '}{user?.granelli || 0}{committed > 0 ? tx(' (liberi: {0}, {1} già impegnati in favori accettati)', [availableGranelli, committed]) : ''}.
-            </Text>
-          )}
 
-          {/* Durata annuncio: contatore da 1 ora a 5 giorni */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{tt('Durata Annuncio')}</Text>
-            <View style={styles.durationContainer}>
-              <TouchableOpacity
-                style={[styles.durationButton, validityHours <= MIN_VALIDITY_HOURS && styles.durationButtonDisabled]}
-                onPress={() => setValidityHours((hours) => stepValidity(hours, -1))}
-                disabled={validityHours <= MIN_VALIDITY_HOURS}
-                accessibilityRole="button"
-                accessibilityLabel={tt('Scade prima')}
-                data-testid="validity-minus"
-              >
-                <Ionicons name="remove" size={24} color={colors.background} />
-              </TouchableOpacity>
-              <View style={styles.durationDisplay}>
-                <Text style={styles.validityValue} data-testid="validity-value">{formatValidity(validityHours)}</Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.durationButton, validityHours >= MAX_VALIDITY_HOURS && styles.durationButtonDisabled]}
-                onPress={() => setValidityHours((hours) => stepValidity(hours, 1))}
-                disabled={validityHours >= MAX_VALIDITY_HOURS}
-                accessibilityRole="button"
-                accessibilityLabel={tt('Scade dopo')}
-                data-testid="validity-plus"
-              >
-                <Ionicons name="add" size={24} color={colors.background} />
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.validityHint}>{tt('L\'annuncio scadrà automaticamente dopo')}{' '}{formatValidity(validityHours)}
-            </Text>
-          </View>
-
-          {/* Anteprima: come lo vedranno i vicini */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>{tt('Così lo vedranno i vicini')}</Text>
-            <View style={styles.previewWrap}>
-              <FavorCard item={previewFavor} onPress={() => undefined} style={styles.previewCard} />
-            </View>
-          </View>
-
-          {/* Consigli e promemoria prima di pubblicare */}
-          <SafetyTips category={category} />
+          {/* Promemoria su cosa manca o non scrivere: compare solo quando serve */}
           <PrePublishCheck title={title} description={description} />
-
-          {/* Submit Button */}
-          <TouchableOpacity
-            style={[
-              styles.submitButton,
-              type === 'request' && styles.submitButtonRequest,
-              blocked && styles.submitButtonDisabled
-            ]}
-            onPress={editing ? handleSave : handleCreate}
-            disabled={isLoading || blocked}
-            accessibilityRole="button"
-            data-testid="create-favor-submit"
-          >
-            {isLoading ? (
-              <ActivityIndicator color={colors.background} />
-            ) : (
-              <>
-                <Ionicons
-                  name={editing ? 'checkmark-circle' : type === 'offer' ? 'gift' : 'hand-left'}
-                  size={20}
-                  color={blocked ? colors.textMuted : colors.background}
-                />
-                <Text style={[styles.submitButtonText, blocked && styles.submitButtonTextDisabled]}>
-                  {editing ? tt('Salva le modifiche') : t('create.publishBtn')}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-
-          {editing && (
-            <TouchableOpacity style={styles.cancelEditButton} onPress={handleCancelEdit} accessibilityRole="button">
-              <Text style={styles.cancelEditText}>{tt('Annulla la modifica')}</Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Ethical Banner */}
-          <View style={styles.ethicalBanner}>
-            <Ionicons name="shield-checkmark-outline" size={16} color={colors.primaryDark} />
-            <Text style={styles.ethicalBannerText}>{tt('Pubblicando, confermi che il favore rispetta i nostri standard etici e di sicurezza')}</Text>
-          </View>
         </ScrollView>
+
+        {/* In basso: «Aggiungi al tuo favore» con posizione, categoria, durata, scadenza e anteprima */}
+        <ComposerToolbar tools={tools} />
       </KeyboardAvoidingView>
+
+      <ComposerSheets
+        sheet={sheet}
+        onClose={() => setSheet(null)}
+        categories={categories}
+        category={category}
+        onCategory={setCategory}
+        hours={currentHours}
+        onHours={(hours) => setDurationHours(String(hours))}
+        validityHours={validityHours}
+        onValidity={setValidityHours}
+        previewFavor={previewFavor}
+      />
 
       {/* Social Debt Modal */}
       <Modal
@@ -724,3 +569,34 @@ export default function CreateFavorScreen() {
     </SafeAreaView>
   );
 }
+
+const local = StyleSheet.create({
+  content: { padding: 16, gap: 12 },
+  authorRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 18, fontWeight: '800' },
+  authorText: { flex: 1, gap: 4 },
+  authorName: { color: colors.textPrimary, fontSize: 16, fontWeight: '800' },
+  typeRow: { flexDirection: 'row', gap: 10 },
+  typeButton: {
+    flex: 1, alignItems: 'center', gap: 4, paddingVertical: 14, paddingHorizontal: 8, borderRadius: 16,
+    backgroundColor: colors.backgroundCard, borderWidth: 1.5, borderColor: colors.inputBorder,
+  },
+  typeButtonActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  typeButtonLocked: { opacity: 0.4 },
+  typeLabel: { color: colors.textPrimary, fontSize: 15, fontWeight: '800', textAlign: 'center' },
+  typeLabelActive: { color: colors.onAccent },
+  typeHint: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  typeHintActive: { color: colors.onAccent },
+  titleInput: {
+    backgroundColor: colors.backgroundCard, color: colors.textPrimary, fontSize: 20, fontWeight: '700',
+    borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, minHeight: 64, textAlignVertical: 'top',
+  },
+  examples: { gap: 8 },
+  detailsInput: {
+    backgroundColor: colors.backgroundCard, color: colors.textPrimary, fontSize: 16,
+    borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, minHeight: 120,
+  },
+  granelliRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  granelliText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
+});

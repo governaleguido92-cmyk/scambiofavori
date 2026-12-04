@@ -21,7 +21,6 @@ import { logger } from '../../src/utils/logger';
 import { notify, showRefusal } from '../../src/utils/notify';
 import { useMessages } from '../../src/context/MessagesContext';
 import { MessagesButton } from '../../src/components/MessagesButton';
-import { BrandLogo } from '../../src/components/BrandLogo';
 import { tt, tx } from '../../src/i18n/tt';
 import colors from '../../src/theme/colors';
 import { FavorCard } from '../../src/components/FavorCard';
@@ -31,8 +30,10 @@ import { editFavorRoute } from '../../src/utils/favorActions';
 import { StartGate } from '../../src/components/StartGate';
 import { useHasStarted } from '../../src/hooks/useHasStarted';
 import { InfoButton } from '../../src/components/InfoButton';
+import { ScreenHeader } from '../../src/components/ScreenHeader';
+import { PillTabs } from '../../src/components/PillTabs';
 
-const TAB_ORDER: ReadonlyArray<MyFavorTab> = ['ongoing', 'published', 'closed'];
+const TAB_ORDER: readonly MyFavorTab[] = ['ongoing', 'published', 'closed'];
 
 const tabLabel = (tab: MyFavorTab): string =>
   tab === 'ongoing' ? tt('In corso') : tab === 'published' ? tt('Pubblicati') : tt('Conclusi');
@@ -81,13 +82,13 @@ function EmptyState({ tab, onCreate, onBrowse }: EmptyProps) {
       <Text style={styles.emptyText}>{text}</Text>
       {tab === 'published' && (
         <TouchableOpacity style={styles.primaryButton} onPress={onCreate} accessibilityRole="button">
-          <Ionicons name="add-circle" size={20} color={colors.background} />
+          <Ionicons name="add-circle" size={20} color={colors.onAccent} />
           <Text style={styles.primaryButtonText}>{tt('Crea il tuo primo favore')}</Text>
         </TouchableOpacity>
       )}
       {tab === 'ongoing' && (
         <TouchableOpacity style={styles.primaryButton} onPress={onBrowse} accessibilityRole="button">
-          <Ionicons name="search" size={20} color={colors.background} />
+          <Ionicons name="search" size={20} color={colors.onAccent} />
           <Text style={styles.primaryButtonText}>{tt('Vedi i favori vicino a te')}</Text>
         </TouchableOpacity>
       )}
@@ -210,7 +211,7 @@ function MyFavorsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={tt('Apri la chat')}
               >
-                <Ionicons name="chatbubble-ellipses" size={18} color={colors.background} />
+                <Ionicons name="chatbubble-ellipses" size={18} color={colors.onAccent} />
                 <Text style={styles.primaryButtonText}>{tt('Apri la chat')}</Text>
               </TouchableOpacity>
               {role && (
@@ -243,7 +244,7 @@ function MyFavorsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={tt('Ripubblica')}
               >
-                <Ionicons name="refresh" size={18} color={colors.background} />
+                <Ionicons name="refresh" size={18} color={colors.onAccent} />
                 <Text style={styles.primaryButtonText}>{tt('Ripubblica')}</Text>
               </TouchableOpacity>
             )}
@@ -282,13 +283,7 @@ function MyFavorsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <BrandLogo />
-          <Text style={styles.title}>{t('tabs.myFavors')}</Text>
-        </View>
-        <MessagesButton />
-      </View>
+      <ScreenHeader title={t('tabs.myFavors')} right={<MessagesButton size={36} />} />
 
       <SummaryStrip
         helped={user?.total_favors_given ?? 0}
@@ -296,25 +291,12 @@ function MyFavorsScreen() {
         balance={user?.granelli ?? 0}
       />
 
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {TAB_ORDER.map((key) => {
-          const active = tab === key;
-          return (
-            <TouchableOpacity
-              key={key}
-              style={[styles.tab, active && styles.tabActive]}
-              onPress={() => setChosenTab(key)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{tabLabel(key)}</Text>
-              <View style={[styles.tabCount, active && styles.tabCountActive]}>
-                <Text style={[styles.tabCountText, active && styles.tabCountTextActive]}>{groups[key].length}</Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <PillTabs
+        items={TAB_ORDER.map((key) => ({ key, label: tabLabel(key), count: groups[key].length }))}
+        value={tab}
+        onChange={setChosenTab}
+        testIDPrefix="my-favors-tab"
+      />
 
       {loading ? (
         <View style={styles.loadingContainer}>
@@ -424,7 +406,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.accent,
   },
-  primaryButtonText: { color: colors.background, fontSize: 14, fontWeight: '800' },
+  primaryButtonText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
   secondaryButton: {
     flexDirection: 'row',
     alignItems: 'center',

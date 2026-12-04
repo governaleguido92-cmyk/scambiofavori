@@ -53,7 +53,7 @@ export function ReferralModal({ visible, info, onClose, onShare }: ReferralModal
               <Text style={styles.modalCancelText}>{tt('Chiudi')}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.modalConfirmButton} onPress={onShare} disabled={!info} accessibilityRole="button">
-              <Ionicons name="share-social" size={20} color={colors.background} />
+              <Ionicons name="share-social" size={20} color={colors.onAccent} />
               <Text style={styles.modalConfirmText}>{tt('Condividi')}</Text>
             </TouchableOpacity>
           </View>

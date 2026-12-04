@@ -69,7 +69,7 @@ export const styles = StyleSheet.create({
     marginTop: 8,
   },
   typeButtonTextActive: {
-    color: colors.background,
+    color: colors.onAccent,
   },
   typeButtonSubtext: {
     color: colors.textMuted,
@@ -77,7 +77,7 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
   typeButtonSubtextActive: {
-    color: colors.background,
+    color: colors.onAccent,
     opacity: 0.8,
   },
   microToggle: {
@@ -148,7 +148,7 @@ export const styles = StyleSheet.create({
     fontSize: 14,
   },
   categoryChipTextActive: {
-    color: colors.background,
+    color: colors.onAccent,
     fontWeight: '600',
   },
   durationContainer: {
@@ -319,7 +319,7 @@ export const styles = StyleSheet.create({
     opacity: 0.6,
   },
   submitButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 18,
     fontWeight: 'bold',
   },
@@ -434,7 +434,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalButtonText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -496,7 +496,7 @@ export const styles = StyleSheet.create({
     fontSize: 18,
   },
   categoryChipTextOnColor: {
-    color: colors.background,
+    color: colors.onAccent,
     fontWeight: '700',
   },
   durationButtonDisabled: {

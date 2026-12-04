@@ -9,7 +9,6 @@ import { SUPPORTED_LANGUAGES, changeLanguage } from '../src/i18n';
 import { api } from '../src/services/api';
 import { DeleteAccountModal } from '../src/components/DeleteAccountModal';
 import { BlockedUsersSection } from '../src/components/BlockedUsersSection';
-import { BrandLogo } from '../src/components/BrandLogo';
 import themeColors from '../src/theme/colors';
 import { styles } from '../src/styles/profile.styles';
 import { logger } from '../src/utils/logger';
@@ -17,6 +16,11 @@ import { notify } from '../src/utils/notify';
 import { tt } from '../src/i18n/tt';
 import { goBackOrHome } from '../src/utils/navigation';
 import { TEXT_SIZES, setTextSize, useTextSize } from '../src/utils/textScale';
+import { THEME_PREFERENCES, ThemePreference, readThemePreference, storeThemePreference } from '../src/theme/themePreference';
+import { reloadApp } from '../src/utils/reloadApp';
+import { ScreenHeader } from '../src/components/ScreenHeader';
+import { PillTabs } from '../src/components/PillTabs';
+import { InfoButton } from '../src/components/InfoButton';
 
 const NOTIFICATION_OPTIONS = [
   { key: 'favor_accepted', label: 'Favore accettato', icon: 'checkmark-circle', desc: 'Quando qualcuno accetta il tuo favore' },
@@ -27,6 +31,18 @@ const NOTIFICATION_OPTIONS = [
 ] as const;
 
 export default function SettingsScreen() {
+  const [themePreference, setThemePreference] = useState<ThemePreference>(readThemePreference);
+
+  // L'aspetto si legge all'avvio: si salva la scelta e l'app si riavvia da sola (altrimenti si chiede di riaprirla)
+  const handleThemeChange = async (next: ThemePreference) => {
+    if (next === themePreference) return;
+    setThemePreference(next);
+    storeThemePreference(next);
+    if (!(await reloadApp())) {
+      notify(tt('Aspetto cambiato'), tt('Chiudi e riapri l\'app per vedere i nuovi colori.'));
+    }
+  };
+
   const { user, token, logout, deleteAccount } = useAuth();
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -68,21 +84,13 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.header, { justifyContent: 'flex-start', gap: 12 }]}>
-          <TouchableOpacity
-            onPress={() => goBackOrHome(router)}
-            accessibilityRole="button"
-            accessibilityLabel={tt('Indietro')}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Ionicons name="arrow-back" size={24} color={themeColors.white} />
-          </TouchableOpacity>
-          <BrandLogo />
-          <Text style={styles.title}>{tt('Impostazioni')}</Text>
-        </View>
+        <ScreenHeader title={tt('Impostazioni')} onBack={() => goBackOrHome(router)} />
 
         <View style={styles.section} data-testid="notification-preferences-section">
-          <Text style={styles.sectionTitle}>{tt('Preferenze Notifiche')}</Text>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitleInline}>{tt('Preferenze Notifiche')}</Text>
+            <InfoButton title="Che notifiche ricevi?" lines={NOTIFICATION_OPTIONS.map((item) => ({ icon: item.icon, text: `${item.label}: ${item.desc}` }))} testID="notif-info" />
+          </View>
           <View style={styles.notifPrefsContainer}>
             {NOTIFICATION_OPTIONS.map((item) => (
               <View key={item.key} style={styles.notifPrefRow}>
@@ -91,13 +99,12 @@ export default function SettingsScreen() {
                 </View>
                 <View style={styles.notifPrefText}>
                   <Text style={styles.notifPrefLabel}>{tt(item.label)}</Text>
-                  <Text style={styles.notifPrefDesc}>{tt(item.desc)}</Text>
                 </View>
                 <Switch
                   value={!!notifPrefs[item.key]}
                   onValueChange={() => handleToggleNotifPref(item.key)}
-                  trackColor={{ false: themeColors.backgroundLight, true: themeColors.primaryLight }}
-                  thumbColor={notifPrefs[item.key] ? themeColors.accent : themeColors.textSecondary}
+                  trackColor={{ false: themeColors.backgroundLight, true: themeColors.accent }}
+                  thumbColor={themeColors.white}
                   data-testid={`notif-toggle-${item.key}`}
                 />
               </View>
@@ -105,22 +112,32 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        <View style={styles.languageSection} data-testid="theme-section">
+          <View style={styles.languageLabelRow}>
+            <Ionicons name="contrast" size={20} color={themeColors.textSecondary} />
+            <Text style={styles.languageLabel}>{tt('Aspetto')}</Text>
+          </View>
+          <PillTabs
+            fill
+            items={THEME_PREFERENCES.map((option) => ({ key: option.key, label: option.label }))}
+            value={themePreference}
+            onChange={handleThemeChange}
+            testIDPrefix="theme"
+          />
+        </View>
+
         <View style={styles.languageSection}>
           <View style={styles.languageLabelRow}>
             <Ionicons name="language" size={20} color={themeColors.textSecondary} />
             <Text style={styles.languageLabel}>{t('settings.language')}</Text>
           </View>
-          <View style={styles.languageButtons}>
-            {SUPPORTED_LANGUAGES.map((lang) => (
-              <TouchableOpacity
-                key={lang.code}
-                style={[styles.languageBtn, i18n.language === lang.code && styles.languageBtnActive]}
-                onPress={() => changeLanguage(lang.code)}
-              >
-                <Text style={styles.languageBtnText}>{lang.flag} {lang.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <PillTabs
+            fill
+            items={SUPPORTED_LANGUAGES.map((lang) => ({ key: lang.code, label: `${lang.flag} ${lang.label}` }))}
+            value={i18n.language as string}
+            onChange={(code) => changeLanguage(code as (typeof SUPPORTED_LANGUAGES)[number]['code'])}
+            testIDPrefix="language"
+          />
         </View>
 
         <View style={styles.languageSection}>
@@ -128,20 +145,13 @@ export default function SettingsScreen() {
             <Ionicons name="text" size={20} color={themeColors.textSecondary} />
             <Text style={styles.languageLabel}>{tt('Dimensione del testo')}</Text>
           </View>
-          <View style={styles.languageButtons}>
-            {TEXT_SIZES.map((option) => (
-              <TouchableOpacity
-                key={option.key}
-                style={[styles.languageBtn, textSize === option.key && styles.languageBtnActive]}
-                onPress={() => setTextSize(option.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: textSize === option.key }}
-                data-testid={`text-size-${option.key}`}
-              >
-                <Text style={styles.languageBtnText}>{tt(option.label)}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <PillTabs
+            fill
+            items={TEXT_SIZES.map((option) => ({ key: option.key, label: option.label }))}
+            value={textSize}
+            onChange={setTextSize}
+            testIDPrefix="text-size"
+          />
         </View>
 
         <BlockedUsersSection token={token} />

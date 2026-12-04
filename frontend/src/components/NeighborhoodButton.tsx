@@ -1,19 +1,21 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../theme/colors';
-import { tt } from '../i18n/tt';
+import { tt, tx } from '../i18n/tt';
 import { hitSlopFor } from '../utils/touch';
+import { useAreaUnread } from '../hooks/useAreaUnread';
 
 interface NeighborhoodButtonProps {
   /** Diametro del pulsante: 36 nell'intestazione della Home. */
   size?: number;
 }
 
-/** Pulsante tondo "Il Nostro Quartiere": una casetta con un fumetto arancione. */
+/** Pulsante tondo "Il Nostro Quartiere": una casetta. Il numero arancione compare solo quando qualcuno ti ha risposto. */
 export function NeighborhoodButton({ size = 36 }: NeighborhoodButtonProps) {
   const router = useRouter();
+  const unread = useAreaUnread();
 
   return (
     <TouchableOpacity
@@ -21,13 +23,15 @@ export function NeighborhoodButton({ size = 36 }: NeighborhoodButtonProps) {
       hitSlop={hitSlopFor(size)}
       onPress={() => router.push('/quartiere' as never)}
       accessibilityRole="button"
-      accessibilityLabel={tt('Il Nostro Quartiere')}
+      accessibilityLabel={unread > 0 ? tx('Il Nostro Quartiere: {0} risposte nuove', [unread]) : tt('Il Nostro Quartiere')}
       data-testid="open-neighborhood-header"
     >
       <Ionicons name="home" size={Math.round(size * 0.5)} color={colors.textPrimary} />
-      <View style={styles.bubble}>
-        <Ionicons name="chatbubble" size={Math.round(size * 0.34)} color={colors.accent} />
-      </View>
+      {unread > 0 && (
+        <View style={styles.badge} data-testid="neighborhood-unread">
+          <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+        </View>
+      )}
     </TouchableOpacity>
   );
 }
@@ -38,9 +42,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  bubble: {
+  badge: {
     position: 'absolute',
-    top: 3,
-    right: 2,
+    top: -3,
+    right: -3,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  badgeText: { color: colors.onAccent, fontSize: 10, fontWeight: '800' },
 });

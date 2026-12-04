@@ -95,6 +95,23 @@ for (const file of files) {
     report(file, 0, 'manca maxFontSizeMultiplier: i testi seguono senza limite la dimensione carattere di Android');
   }
 
+  // 1f. KeyboardAvoidingView che su Android non fa niente: la tastiera copre la casella di testo (Android non ridimensiona più la finestra)
+  for (const m of text.matchAll(/<KeyboardAvoidingView[^>]*behavior=\{[^}]*:\s*undefined\s*\}/g)) {
+    report(file, m.index, "KeyboardAvoidingView con behavior undefined su Android: usa 'padding' o 'height'");
+  }
+
+  // 1g. caselle di testo: vanno usate da AppTextInput (bordo visibile e evidenziato mentre si scrive), non quelle nude di react-native
+  if (!file.endsWith('AppTextInput.tsx') && /import\s*\{[^}]*\bTextInput\b[^}]*\}\s*from\s*['"]react-native['"]/.test(text)) {
+    const index = text.search(/import\s*\{[^}]*\bTextInput\b[^}]*\}\s*from\s*['"]react-native['"]/);
+    report(file, index, "TextInput di react-native: usa AppTextInput (src/components/AppTextInput) per avere il bordo evidenziato");
+  }
+
+  // 1h. intestazione: le schermate usano ScreenHeader (stessa testata ovunque); il logo a mano resta solo a Home, accesso e verifica del telefono
+  const logoAllowed = /ScreenHeader\.tsx$|BrandLogo\.tsx$|\(tabs\)\/index\.tsx$|\(auth\)\/|verify-phone\.tsx$/.test(file);
+  if (!logoAllowed && text.includes('<BrandLogo')) {
+    report(file, text.indexOf('<BrandLogo'), 'BrandLogo a mano: usa ScreenHeader (src/components/ScreenHeader) per avere la stessa intestazione di tutte le schermate');
+  }
+
   // 2. numero + parola sempre plurale senza la forma singolare
   for (const m of text.matchAll(/\{\s*([\w.?]+)\s*\}\s*\{\s*tt\('ore'\)\s*\}/g)) {
     report(file, m.index, `«${m[1]} ore» senza singolare: usa ${m[1]} === 1 ? tt('ora') : tt('ore')`);

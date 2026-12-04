@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -15,10 +16,9 @@ import { useAuth } from '../../src/context/AuthContext';
 import { api, Notification } from '../../src/services/api';
 import colors from '../../src/theme/colors';
 import { logger } from '../../src/utils/logger';
-import { tt } from '../../src/i18n/tt';
-import { HEADER_ICON_HIT_SLOP } from '../../src/utils/touch';
-import { BrandLogo } from '../../src/components/BrandLogo';
+import { tt, tx } from '../../src/i18n/tt';
 import { goBackOrHome } from '../../src/utils/navigation';
+import { ScreenHeader } from '../../src/components/ScreenHeader';
 
 const NOTIFICATION_ICONS: Record<string, { name: string; color: string }> = {
   skill_match: { name: 'star', color: colors.accent },
@@ -34,6 +34,10 @@ const NOTIFICATION_ICONS: Record<string, { name: string; color: string }> = {
   supporter: { name: 'heart', color: colors.primary },
   welcome: { name: 'hand-right', color: colors.accent },
   badge_earned: { name: 'ribbon', color: colors.lime },
+  area_reply: { name: 'arrow-undo', color: colors.accent },
+  contact_message: { name: 'mail', color: colors.accent },
+  availability_check: { name: 'help-circle', color: colors.accent },
+  availability_answer: { name: 'checkmark-done', color: colors.lime },
 };
 
 export default function NotificationsScreen() {
@@ -42,12 +46,17 @@ export default function NotificationsScreen() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  // Domande «è ancora disponibile?» che aspettano ancora la mia risposta
+  const [waitingChecks, setWaitingChecks] = useState<Set<string>>(new Set());
+  const [answering, setAnswering] = useState<string | null>(null);
 
   const loadNotifications = useCallback(async () => {
     if (!token) return;
     try {
       const data = await api.getNotifications(token);
       setNotifications(data);
+      const pending = await api.getPendingAvailability(token).catch(() => ({ checks: [] }));
+      setWaitingChecks(new Set(pending.checks.map((check) => check.check_id)));
     } catch (error) {
       logger.debug('Error loading notifications:', error);
     } finally {
@@ -88,6 +97,17 @@ export default function NotificationsScreen() {
       router.push('/profile' as any);
       return;
     }
+    if (notification.type === 'area_reply') {
+      // Si apre la risposta nel quartiere, evidenziata: il testo citato sopra spiega perché è arrivata la notifica
+      router.push({ pathname: '/quartiere', params: { tab: 'chat', message: notification.related_id } } as any);
+      return;
+    }
+    if (notification.type === 'contact_message' && notification.related_id) {
+      router.push(`/contact/${notification.related_id}` as any);
+      return;
+    }
+    // La domanda «è ancora disponibile?» si risponde con i due pulsanti, non ha una pagina
+    if (notification.type === 'availability_check') return;
 
     // Navigate to related content if available
     if (notification.related_id) {
@@ -100,6 +120,26 @@ export default function NotificationsScreen() {
     } else if (notification.favor_id) {
       router.push(`/favor/${notification.favor_id}`);
     }
+  };
+
+  const answerCheck = async (checkId: string, available: boolean) => {
+    if (!token || answering) return;
+    setAnswering(checkId);
+    try {
+      await api.answerAvailability(checkId, available, token);
+      await loadNotifications();
+    } catch (error: any) {
+      Alert.alert(tt('Errore'), error?.message || tt('Impossibile rispondere'));
+    } finally {
+      setAnswering(null);
+    }
+  };
+
+  const confirmNo = (checkId: string) => {
+    Alert.alert(tt('Non è più disponibile?'), tt('Il favore verrà chiuso e nessuno potrà più accettarlo.'), [
+      { text: tt('Annulla'), style: 'cancel' },
+      { text: tt('Sì, chiudilo'), style: 'destructive', onPress: () => answerCheck(checkId, false) },
+    ]);
   };
 
   const formatTimeAgo = (dateString: string): string => {
@@ -144,6 +184,32 @@ export default function NotificationsScreen() {
           </View>
           <Text style={styles.message} numberOfLines={item.type === 'favor_completed' ? 6 : 2}>{item.message}</Text>
           <Text style={styles.time}>{formatTimeAgo(item.created_at)}</Text>
+          {item.type === 'availability_check' && item.related_id ? (
+            waitingChecks.has(item.related_id) ? (
+              <View style={styles.answerRow}>
+                <TouchableOpacity
+                  style={[styles.answerYes, answering === item.related_id && styles.answerBusy]}
+                  onPress={() => answerCheck(item.related_id!, true)}
+                  disabled={answering !== null}
+                  accessibilityRole="button"
+                  data-testid="availability-yes"
+                >
+                  <Text style={styles.answerYesText}>{tt('Sì, è disponibile')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.answerNo}
+                  onPress={() => confirmNo(item.related_id!)}
+                  disabled={answering !== null}
+                  accessibilityRole="button"
+                  data-testid="availability-no"
+                >
+                  <Text style={styles.answerNoText}>{tt('No')}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <Text style={styles.answered}>{tt('Hai già risposto')}</Text>
+            )
+          ) : null}
         </View>
         
         {item.favor_id && (
@@ -161,16 +227,7 @@ export default function NotificationsScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <TouchableOpacity style={styles.backButton} onPress={() => goBackOrHome(router)} hitSlop={HEADER_ICON_HIT_SLOP} accessibilityRole="button" accessibilityLabel={tt('Indietro')}>
-              <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-            </TouchableOpacity>
-            <BrandLogo />
-          </View>
-          <Text style={styles.headerTitle}>{tt('Notifiche')}</Text>
-          <View style={styles.placeholder} />
-        </View>
+        <ScreenHeader title={tt('Notifiche')} onBack={() => goBackOrHome(router)} />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.lime} />
         </View>
@@ -182,24 +239,11 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <TouchableOpacity style={styles.backButton} onPress={() => goBackOrHome(router)} hitSlop={HEADER_ICON_HIT_SLOP} accessibilityRole="button" accessibilityLabel={tt('Indietro')}>
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <BrandLogo />
-        </View>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>{tt('Notifiche')}</Text>
-          {unreadCount > 0 && (
-            <View style={styles.unreadBadge}>
-              <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
-            </View>
-          )}
-        </View>
-        <View style={styles.placeholder} />
-      </View>
+      <ScreenHeader
+        title={tt('Notifiche')}
+        subtitle={unreadCount > 0 ? tx('{0} da leggere', [unreadCount]) : undefined}
+        onBack={() => goBackOrHome(router)}
+      />
 
       {/* Notifications List */}
       {notifications.length === 0 ? (
@@ -268,7 +312,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   unreadBadgeText: {
-    color: colors.background,
+    color: colors.onAccent,
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -317,6 +361,13 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     flex: 1,
   },
+  answerRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  answerYes: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 16 },
+  answerYesText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
+  answerNo: { backgroundColor: colors.backgroundLight, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 16 },
+  answerNoText: { color: colors.textPrimary, fontSize: 13, fontWeight: '700' },
+  answerBusy: { opacity: 0.5 },
+  answered: { color: colors.textMuted, fontSize: 12.5, marginTop: 8 },
   unreadDot: {
     width: 8,
     height: 8,

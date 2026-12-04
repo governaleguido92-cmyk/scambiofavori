@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, Modal, StyleSheet, ActivityIndicator, ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  Modal,
+  StyleSheet,
+  ActivityIndicator,
+  ScrollView,
 } from 'react-native';
+import { AppTextInput as TextInput } from '../AppTextInput';
 import { Ionicons } from '@expo/vector-icons';
 import colors from '../../theme/colors';
 import { tt } from '../../i18n/tt';
@@ -223,10 +230,10 @@ export function MeetingPointModal({ visible, sending, error, favorId, token, onC
             accessibilityLabel={tt('Invia il punto d\'incontro')}
           >
             {sending ? (
-              <ActivityIndicator size="small" color={colors.background} />
+              <ActivityIndicator size="small" color={colors.onAccent} />
             ) : (
               <>
-                <Ionicons name="send" size={18} color={colors.background} />
+                <Ionicons name="send" size={18} color={colors.onAccent} />
                 <Text style={styles.sendText}>{tt('Invia il punto d\'incontro')}</Text>
               </>
             )}
@@ -264,7 +271,7 @@ const styles = StyleSheet.create({
   categoryChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   categoryEmoji: { fontSize: 15 },
   categoryText: { color: colors.textPrimary, fontSize: 13, fontWeight: '600' },
-  categoryTextActive: { color: colors.background, fontWeight: '800' },
+  categoryTextActive: { color: colors.onAccent, fontWeight: '800' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, marginBottom: 6 },
   statusText: { flex: 1, color: colors.textSecondary, fontSize: 12.5, lineHeight: 17 },
   results: {

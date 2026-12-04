@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { AppTextInput as TextInput } from '../../src/components/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -195,14 +196,14 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999, backgroundColor: colors.backgroundCard },
   tabActive: { backgroundColor: colors.accent },
   tabText: { color: colors.textPrimary, fontSize: 14, fontWeight: '700' },
-  tabTextActive: { color: colors.background, fontWeight: '800' },
+  tabTextActive: { color: colors.onAccent, fontWeight: '800' },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 8 },
   loader: { marginTop: 40 },
   list: { paddingHorizontal: 16, paddingBottom: 40, gap: 10 },
   card: { backgroundColor: colors.backgroundCard, borderRadius: 12, padding: 14, gap: 6 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   badge: { backgroundColor: colors.backgroundLight, color: colors.textSecondary, fontSize: 12, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
-  badgeUrgent: { backgroundColor: colors.accent, color: colors.background },
+  badgeUrgent: { backgroundColor: colors.accent, color: colors.onAccent },
   badgeHold: { backgroundColor: colors.primaryDark, color: colors.textPrimary },
   meta: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   quote: { color: colors.textPrimary, fontSize: 15, lineHeight: 21, borderLeftWidth: 3, borderLeftColor: colors.lime, paddingLeft: 10 },
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
   note: { backgroundColor: colors.background, color: colors.textPrimary, borderRadius: 8, padding: 10, fontSize: 14, minHeight: 44, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   btn: { backgroundColor: colors.accent, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8 },
-  btnText: { color: colors.background, fontSize: 13.5, fontWeight: '800' },
+  btnText: { color: colors.onAccent, fontSize: 13.5, fontWeight: '800' },
   btnGhost: { backgroundColor: colors.backgroundLight },
   btnGhostText: { color: colors.textPrimary, fontSize: 13.5, fontWeight: '800' },
   btnOlive: { backgroundColor: colors.lime },

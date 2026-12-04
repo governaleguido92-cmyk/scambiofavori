@@ -9,18 +9,20 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  TextInput,
   Modal,
   Image,
   Vibration,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
 } from 'react-native';
+import { AppTextInput as TextInput } from '../../../src/components/AppTextInput';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { openPhoneVerificationIfNeeded } from '../../../src/utils/phoneRequired';
-import { BrandLogo } from '../../../src/components/BrandLogo';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../../src/context/AuthContext';
-import { api, Favor, Review, CURRENCY_NAME } from '../../../src/services/api';
+import { api, Favor, Review, CURRENCY_NAME, AvailabilityAnswer } from '../../../src/services/api';
 import { QRScanner, useQRPermissions, isCameraAvailable } from '../../../src/components/QRScanner';
 import { ReportModal } from '../../../src/components/ReportModal';
 import { PublicTrustInfo } from '../../../src/components/profile/PublicTrustInfo';
@@ -29,14 +31,16 @@ import { styles } from '../../../src/styles/favorDetail.styles';
 import { logger } from '../../../src/utils/logger';
 import { notify, showRefusal } from '../../../src/utils/notify';
 import { tt, tx } from '../../../src/i18n/tt';
+import { InfoButton, InfoLine } from '../../../src/components/InfoButton';
+import { useLiveRefresh } from '../../../src/hooks/useLiveRefresh';
 import { FavorCountdown } from '../../../src/components/FavorCountdown';
 import { serverDate, serverTime } from '../../../src/utils/serverDate';
 import { goBackOrHome } from '../../../src/utils/navigation';
 import { editFavorRoute } from '../../../src/utils/favorActions';
-import { HEADER_ICON_HIT_SLOP } from '../../../src/utils/touch';
 import { formatDistance, getCategoryVisual } from '../../../src/utils/favorVisual';
 import colors from '../../../src/theme/colors';
 import { modalAnimation } from '../../../src/utils/reducedMotion';
+import { ScreenHeader, HeaderIconButton } from '../../../src/components/ScreenHeader';
 
 /** La descrizione senza il titolo ripetuto all'inizio (es. «Passaggio alla stazione. Scrivimi…» → «Scrivimi…»). */
 const descriptionWithoutTitle = (favor: Pick<Favor, 'title' | 'description'>): string => {
@@ -52,6 +56,10 @@ const descriptionWithoutTitle = (favor: Pick<Favor, 'title' | 'description'>): s
 
 
 const QUICK_THANKS = ['Gentile e puntuale, grazie!', 'Mi hai tolto un pensiero', 'Persona squisita, consigliata', 'Veloce e disponibile'];
+
+// Dopo quante ore dalla pubblicazione si chiede conferma prima di accettare (come nel server)
+const CHECK_AFTER_HOURS = 3;
+const HOUR_MS = 60 * 60 * 1000;
 
 export default function FavorDetailScreen() {
   const { id, qr: qrIntent } = useLocalSearchParams<{ id: string; qr?: string }>();
@@ -84,6 +92,23 @@ export default function FavorDetailScreen() {
   const [committedGranelli, setCommittedGranelli] = useState(0);
   // Ore di oggi già fatte o accettate: il limite giornaliero si controlla quando si accetta
   const [dailyHours, setDailyHours] = useState<{ limit: number; used: number; remaining: number } | null>(null);
+  // «Il favore è ancora disponibile?»: prima di accettare si chiede a chi l'ha pubblicato e si aspetta il suo sì
+  const [availability, setAvailability] = useState<AvailabilityAnswer>({ status: 'none' });
+  const [asking, setAsking] = useState(false);
+
+  const refreshAvailability = useCallback(async () => {
+    if (!token || !id) return;
+    try {
+      const answer = await api.getAvailability(String(id), token);
+      setAvailability(answer);
+      // Se la risposta è «no» il favore si è chiuso: si ricarica per mostrarlo
+      if (answer.status === 'no') api.getFavor(String(id), token).then(setFavor).catch(() => undefined);
+    } catch {
+      // Senza rete si riprova al prossimo giro
+    }
+  }, [token, id]);
+  useEffect(() => { void refreshAvailability(); }, [refreshAvailability]);
+  useLiveRefresh(() => (availability.status === 'pending' ? refreshAvailability() : undefined), 4000);
 
   useEffect(() => {
     let mounted = true;
@@ -337,6 +362,19 @@ export default function FavorDetailScreen() {
     }
   };
 
+  const handleAskAvailability = async () => {
+    if (!token || !favor) return;
+    setAsking(true);
+    try {
+      setAvailability(await api.askAvailability(favor.favor_id, token));
+      notify(tt('Domanda inviata'), tx('{0} riceve la tua domanda: appena risponde sì potrai accettare il favore.', [favor.creator_name || tt('Chi lo ha pubblicato')]));
+    } catch (error: any) {
+      showRefusal(t('common.error'), error?.message || tt('Impossibile inviare la domanda'), tt('Ho capito'));
+    } finally {
+      setAsking(false);
+    }
+  };
+
   const handleAccept = async () => {
     if (!token || !favor) return;
     
@@ -540,57 +578,55 @@ export default function FavorDetailScreen() {
   // Arancione e regalo = dono, oliva e mano = ricevo (come nelle schede della Home)
   const isGiveKind = favor.creator_id === user?.user_id ? favor.type === 'offer' : favor.type === 'request';
 
+  // Un favore pubblicato da più di 3 ore potrebbe non servire più: prima di accettarlo si chiede a chi l'ha pubblicato
+  const needsCheck = !!favor.created_at && Date.now() - serverDate(favor.created_at).getTime() > CHECK_AFTER_HOURS * HOUR_MS;
+  const acceptInfo: InfoLine[] = [
+    ...(needsCheck ? [{ icon: 'help-circle-outline' as const, text: 'Questo favore è stato pubblicato da più di 3 ore: prima chiedi a chi l\'ha pubblicato se è ancora disponibile, e quando risponde sì puoi accettare.' }] : []),
+    { icon: 'chatbubbles-outline', text: 'Dopo l\'accettazione si apre la chat per accordarvi.' },
+    { icon: 'qr-code-outline', text: 'All\'incontro scansionate il codice QR per completare il favore.' },
+    ...(favor.expires_at && favor.status === 'active' && !favor.accepted_by
+      ? [{ icon: 'hourglass-outline' as const, text: tx('Scade il {0}: poi l\'occasione è persa.', [serverDate(favor.expires_at).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })]) }]
+      : []),
+  ];
+  const hasBottomBar = canAccept() || canChat() || isOwnOpenFavor
+    || (favor.status === 'accepted' && (canViewQR() || canScanQR()))
+    || (canReview() && !showReviewForm);
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <TouchableOpacity style={styles.backButton} onPress={() => goBackOrHome(router)} hitSlop={HEADER_ICON_HIT_SLOP} accessibilityRole="button" accessibilityLabel={tt('Indietro')}>
-            <Ionicons name="arrow-back" size={24} color={colors.white} />
-          </TouchableOpacity>
-          <BrandLogo />
-        </View>
-        <Text style={styles.headerTitle}>{tt('Dettagli Favore')}</Text>
-        <View style={styles.headerActions}>
-          {canChat() && (
-            <TouchableOpacity 
-              style={styles.chatButton} 
-              onPress={() => router.push(`/chat/${favor.favor_id}` as any)}
-              hitSlop={HEADER_ICON_HIT_SLOP}
-              accessibilityRole="button"
-              accessibilityLabel={tt('Apri la chat')}
-              data-testid="chat-button"
-            >
-              <Ionicons name="chatbubble" size={24} color={colors.primary} />
-            </TouchableOpacity>
-          )}
-          {canViewQR() && (
-            <TouchableOpacity style={styles.qrButton} onPress={loadQRCode} hitSlop={HEADER_ICON_HIT_SLOP} accessibilityRole="button" accessibilityLabel={tt('Mostra il QR')}>
-              <Ionicons name="qr-code" size={24} color={colors.primary} />
-            </TouchableOpacity>
-          )}
-          {canScanQR() && (
-            <TouchableOpacity style={styles.scanButton} onPress={openScanner} hitSlop={HEADER_ICON_HIT_SLOP} accessibilityRole="button" accessibilityLabel={tt('Scansiona il QR')}>
-              <Ionicons name="scan" size={24} color={colors.accent} />
-            </TouchableOpacity>
-          )}
-          {/* Report Favor Button */}
-          {user && favor.creator_id !== user.user_id && (
-            <TouchableOpacity 
-              style={styles.reportButton} 
-              onPress={handleReportFavor}
-              hitSlop={HEADER_ICON_HIT_SLOP}
-              accessibilityRole="button"
-              accessibilityLabel={tt('Segnala il favore')}
-              data-testid="report-favor-button"
-            >
-              <Ionicons name="flag" size={24} color={colors.accent} />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
+      <ScreenHeader
+        title={tt('Dettagli Favore')}
+        onBack={() => goBackOrHome(router)}
+        right={user && favor.creator_id !== user.user_id ? (
+          <HeaderIconButton icon="flag" label={tt('Segnala il favore')} onPress={handleReportFavor} testID="report-favor-button" />
+        ) : undefined}
+      />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Tipo e categoria in una riga, poi subito il titolo */}
+      <KeyboardAvoidingView style={local.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={local.content} keyboardShouldPersistTaps="handled">
+        {/* Chi lo pubblica, come in un post */}
+        <TouchableOpacity
+          style={local.authorRow}
+          onPress={() => handleViewProfile(favor.creator_id, favor.creator_name || 'Utente')}
+          accessibilityRole="button"
+          activeOpacity={0.7}
+          data-testid="favor-author"
+        >
+          <View style={[styles.userAvatar, { backgroundColor: avatarColorsForKind(earnsGranelli(favor, user?.user_id)).backgroundColor }]}>
+            <Text style={[styles.userAvatarText, { color: avatarColorsForKind(earnsGranelli(favor, user?.user_id)).color }]}>
+              {favor.creator_name?.charAt(0).toUpperCase() || 'U'}
+            </Text>
+          </View>
+          <View style={local.authorText}>
+            <Text style={styles.userName} numberOfLines={1}>{favor.creator_name}</Text>
+            <Text style={local.authorSub} numberOfLines={1}>
+              {[favor.creator_title ? tt(favor.creator_title) : '', favor.created_at ? serverDate(favor.created_at).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''].filter(Boolean).join(' · ')}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </TouchableOpacity>
+
+        {/* Tipo, categoria e stato in una riga, poi il titolo */}
         <View style={styles.kindRow}>
           <Text style={[styles.kindText, { color: isGiveKind ? colors.accent : colors.lime }]}>
             {tt(`${favorKindFor(favor, user?.user_id)} un favore`).toUpperCase()}
@@ -606,112 +642,48 @@ export default function FavorDetailScreen() {
           )}
         </View>
         <Text style={styles.title}>{favor.title}</Text>
-
-        {/* Granelli, ore e distanza in una riga sola */}
-        <View style={styles.factsRow}>
-          <GranelloIcon size={16} />
-          <Text style={styles.factStrong}>{tt(granelliFlowLabel(favor, user?.user_id))} {favor.granelli_cost}</Text>
-          <Text style={styles.kindSeparator}>·</Text>
-          <Ionicons name="time-outline" size={16} color={colors.textMuted} />
-          <Text style={styles.factText}>{favor.duration_hours} {favor.duration_hours === 1 ? tt('ora') : tt('ore')}</Text>
-          {typeof favor.distance_km === 'number' && (
-            <>
-              <Text style={styles.kindSeparator}>·</Text>
-              <Text style={styles.factText}>{formatDistance(favor.distance_km)}</Text>
-            </>
-          )}
-        </View>
-
-        {favor.expires_at && favor.status === 'active' && !favor.accepted_by && (
-          <FavorCountdown
-            expiresAt={favor.expires_at}
-            earns={earnsGranelli(favor, user?.user_id)}
-            granelli={favor.granelli_cost}
-            variant="banner"
-            onExpire={markExpired}
-          />
-        )}
-
         {descriptionWithoutTitle(favor) !== '' && (
           <Text style={styles.description}>{descriptionWithoutTitle(favor)}</Text>
         )}
 
-        {/* Un tuo favore ancora aperto: invece della tua scheda, i tasti per modificarlo o annullarlo */}
-        {isOwnOpenFavor ? (
-          <View style={styles.ownActions}>
-            <TouchableOpacity
-              style={styles.ownActionButton}
-              onPress={() => router.push(editFavorRoute(favor) as any)}
-              accessibilityRole="button"
-              accessibilityLabel={tt('Modifica il favore')}
-            >
-              <Ionicons name="create-outline" size={18} color={colors.lime} />
-              <Text style={styles.ownActionText}>{tt('Modifica')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.ownActionButton}
-              onPress={handleCancelOwn}
-              accessibilityRole="button"
-              accessibilityLabel={tt('Annulla il favore')}
-            >
-              <Ionicons name="close-circle" size={18} color={colors.error} />
-              <Text style={[styles.ownActionText, { color: colors.error }]}>{tt('Annulla il favore')}</Text>
-            </TouchableOpacity>
+        {/* Granelli, ore, distanza e scadenza: etichette in una riga */}
+        <View style={local.chips}>
+          <View style={local.chip}>
+            <GranelloIcon size={14} />
+            <Text style={local.chipStrong}>{tt(granelliFlowLabel(favor, user?.user_id))} {favor.granelli_cost}</Text>
           </View>
-        ) : (
-          <>
-          {/* Creator Info */}
-          <TouchableOpacity 
-            style={styles.userCard}
-            onPress={() => handleViewProfile(favor.creator_id, favor.creator_name || 'Utente')}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.userAvatar, { backgroundColor: avatarColorsForKind(earnsGranelli(favor, user?.user_id)).backgroundColor }]}>
-              <Text style={[styles.userAvatarText, { color: avatarColorsForKind(earnsGranelli(favor, user?.user_id)).color }]}>
-                {favor.creator_name?.charAt(0).toUpperCase() || 'U'}
-              </Text>
+          <View style={local.chip}>
+            <Ionicons name="time-outline" size={14} color={colors.textSecondary} />
+            <Text style={local.chipText}>{favor.duration_hours} {favor.duration_hours === 1 ? tt('ora') : tt('ore')}</Text>
+          </View>
+          {typeof favor.distance_km === 'number' && (
+            <View style={local.chip}>
+              <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
+              <Text style={local.chipText}>{formatDistance(favor.distance_km)}</Text>
             </View>
-            <View style={styles.userInfo}>
-              <Text style={styles.userLabel}>
-                {favor.type === 'offer' ? tt('Donatore') : tt('Ricevente')}
-              </Text>
-              <View style={styles.userNameRow}>
-                <Text style={styles.userName}>{favor.creator_name}</Text>
-                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-              </View>
-              {favor.creator_title && (
-                <Text style={styles.userTitle}>{tt(favor.creator_title)}</Text>
-              )}
+          )}
+          {favor.expires_at && favor.status === 'active' && !favor.accepted_by && (
+            <View style={local.chip}>
+              <FavorCountdown expiresAt={favor.expires_at} earns={earnsGranelli(favor, user?.user_id)} granelli={favor.granelli_cost} variant="card" onExpire={markExpired} />
             </View>
-          </TouchableOpacity>
-          </>
-        )}
+          )}
+        </View>
 
-        {/* Accepted By */}
+        {/* Con chi si fa il favore, quando è già stato accettato */}
         {favor.accepted_by_name && favor.accepted_by && (
-          <TouchableOpacity 
-            style={styles.userCard}
+          <TouchableOpacity
+            style={local.withRow}
             onPress={() => handleViewProfile(favor.accepted_by!, favor.accepted_by_name || 'Utente')}
+            accessibilityRole="button"
             activeOpacity={0.7}
           >
-            <View style={[styles.userAvatar, { backgroundColor: avatarColorsForKind(earnsGranelli(favor, user?.user_id)).backgroundColor }]}>
-              <Text style={[styles.userAvatarText, { color: avatarColorsForKind(earnsGranelli(favor, user?.user_id)).color }]}>
-                {favor.accepted_by_name.charAt(0).toUpperCase()}
-              </Text>
-            </View>
-            <View style={styles.userInfo}>
-              <Text style={styles.userLabel}>
-                {favor.type === 'offer' ? tt('Ricevente') : tt('Donatore')}
-              </Text>
-              <View style={styles.userNameRow}>
-                <Text style={styles.userName}>{favor.accepted_by_name}</Text>
-                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-              </View>
-            </View>
+            <Ionicons name="people-outline" size={18} color={colors.textSecondary} />
+            <Text style={local.withText}>
+              {favor.type === 'offer' ? tt('Ricevente') : tt('Donatore')}: <Text style={styles.userName}>{favor.accepted_by_name}</Text>
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
           </TouchableOpacity>
         )}
-
-        {/* Location - Hidden for privacy, only visible on map */}
 
         {/* Reviews */}
         {reviews.length > 0 && (
@@ -722,25 +694,11 @@ export default function FavorDetailScreen() {
                 <View style={styles.reviewHeader}>
                   <Text style={styles.reviewerName}>{review.reviewer_name}</Text>
                 </View>
-                <View style={styles.ratingsGrid}>
-                  <View style={styles.ratingItem}>
-                    <Text style={styles.ratingLabel}>{tt('Efficienza')}</Text>
-                    <View style={styles.starsRow}>
-                      {renderStars(review.rating)}
-                    </View>
-                  </View>
-                  <View style={styles.ratingItem}>
-                    <Text style={styles.ratingLabel}>{tt('Gentilezza')}</Text>
-                    <View style={styles.starsRow}>
-                      {renderStars(review.kindness_rating)}
-                    </View>
-                  </View>
-                  <View style={styles.ratingItem}>
-                    <Text style={styles.ratingLabel}>{tt('Impatto')}</Text>
-                    <View style={styles.starsRow}>
-                      {renderStars(review.impact_rating)}
-                    </View>
-                  </View>
+                <View style={local.reviewSummary}>
+                  <View style={styles.starsRow}>{renderStars(Math.round((review.rating + review.kindness_rating + review.impact_rating) / 3))}</View>
+                  <Text style={local.reviewBreakdown}>
+                    {tt('Efficienza')} {review.rating} · {tt('Gentilezza')} {review.kindness_rating} · {tt('Impatto')} {review.impact_rating}
+                  </Text>
                 </View>
                 {review.comment && (
                   <Text style={styles.reviewComment}>{review.comment}</Text>
@@ -818,7 +776,7 @@ export default function FavorDetailScreen() {
                 disabled={actionLoading}
               >
                 {actionLoading ? (
-                  <ActivityIndicator size="small" color={colors.background} />
+                  <ActivityIndicator size="small" color={colors.onAccent} />
                 ) : (
                   <Text style={styles.submitReviewText}>{tt('Pubblica')}</Text>
                 )}
@@ -827,8 +785,11 @@ export default function FavorDetailScreen() {
           </View>
         )}
 
-        {/* Action Buttons */}
-        <View style={styles.actionsContainer}>
+      </ScrollView>
+
+      {/* In basso, sempre in vista: l'azione giusta per questo momento del favore */}
+      {hasBottomBar && (
+        <View style={local.bottomBar} data-testid="favor-actions">
           {canAccept() && dailyHours && (dailyHours.remaining < favor.duration_hours || dailyHours.used >= dailyHours.limit - 3) && (
             <Text
               style={[styles.acceptHint, { fontWeight: '700' }, dailyHours.remaining < favor.duration_hours && { color: colors.accent }]}
@@ -848,69 +809,93 @@ export default function FavorDetailScreen() {
               {committedGranelli > 0 ? tx(' ({0} già impegnati)', [committedGranelli]) : ''}
             </Text>
           )}
-          {canAccept() && (
-            <TouchableOpacity
-              style={styles.acceptButton}
-              onPress={handleAccept}
-              disabled={actionLoading}
-            >
-              {actionLoading ? (
-                <ActivityIndicator color={colors.background} />
-              ) : (
+
+          {canAccept() && needsCheck && availability.status === 'yes' && (
+            <Text style={local.confirmed} data-testid="availability-confirmed">
+              {tx('{0} ha confermato: è ancora disponibile.', [favor.creator_name || tt('Chi lo ha pubblicato')])}
+            </Text>
+          )}
+
+          <View style={local.primaryRow}>
+            {canAccept() && (
+              <>
+                <InfoButton title="Come funziona" lines={acceptInfo} size={24} testID="favor-info" />
+                {availability.status === 'yes' || !needsCheck ? (
+                  <TouchableOpacity style={[styles.acceptButton, local.primaryButton]} onPress={handleAccept} disabled={actionLoading} accessibilityRole="button" data-testid="accept-button">
+                    {actionLoading ? (
+                      <ActivityIndicator color={colors.onAccent} />
+                    ) : (
+                      <>
+                        <Ionicons name="checkmark-circle" size={20} color={colors.onAccent} />
+                        <Text style={styles.acceptButtonText}>{tt('Accetta Favore')}</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                ) : availability.status === 'pending' ? (
+                  <View style={[styles.acceptButton, local.primaryButton, local.waiting]} accessibilityLiveRegion="polite" data-testid="availability-waiting">
+                    <Ionicons name="hourglass-outline" size={20} color={colors.textPrimary} />
+                    <Text style={local.waitingText}>{tx('In attesa della risposta di {0}', [favor.creator_name || tt('chi lo ha pubblicato')])}</Text>
+                  </View>
+                ) : (
+                  <TouchableOpacity style={[styles.acceptButton, local.primaryButton]} onPress={handleAskAvailability} disabled={asking} accessibilityRole="button" data-testid="ask-availability-button">
+                    {asking ? (
+                      <ActivityIndicator color={colors.onAccent} />
+                    ) : (
+                      <>
+                        <Ionicons name="help-circle" size={20} color={colors.onAccent} />
+                        <Text style={styles.acceptButtonText}>{tt('Chiedi se è ancora disponibile')}</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                )}
+              </>
+            )}
+            {/* Si completa solo con il QR: chi riceve il favore lo mostra, chi lo esegue lo scansiona */}
+            {favor.status === 'accepted' && canViewQR() && (
+              <TouchableOpacity style={[styles.scanQRButton, local.primaryButton]} onPress={loadQRCode} disabled={actionLoading} data-testid="show-qr-button">
+                <Ionicons name="qr-code" size={20} color={colors.onAccent} />
+                <Text style={styles.scanQRButtonText}>{tt('Mostra il QR per completare')}</Text>
+              </TouchableOpacity>
+            )}
+            {favor.status === 'accepted' && canScanQR() && (
+              <TouchableOpacity style={[styles.scanQRButton, local.primaryButton]} onPress={openScanner} disabled={actionLoading} data-testid="scan-qr-button">
+                <Ionicons name="scan" size={20} color={colors.onAccent} />
+                <Text style={styles.scanQRButtonText}>{tt('Scansiona QR per Completare')}</Text>
+              </TouchableOpacity>
+            )}
+            {canReview() && !showReviewForm && (
+              <TouchableOpacity style={[styles.reviewButton, local.primaryButton]} onPress={() => setShowReviewForm(true)} data-testid="review-button">
+                <Ionicons name="star" size={20} color={colors.primary} />
+                <Text style={styles.reviewButtonText}>{tt('Lascia una Recensione')}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {(canChat() || isOwnOpenFavor) && (
+            <View style={local.secondaryRow}>
+              {canChat() && (
+                <TouchableOpacity style={local.secondaryButton} onPress={() => router.push(`/chat/${favor.favor_id}` as any)} accessibilityRole="button" data-testid="chat-button">
+                  <Ionicons name="chatbubble-outline" size={18} color={colors.textPrimary} />
+                  <Text style={local.secondaryText}>{tt('Apri la chat')}</Text>
+                </TouchableOpacity>
+              )}
+              {isOwnOpenFavor && (
                 <>
-                  <Ionicons name="checkmark-circle" size={20} color={colors.background} />
-                  <Text style={styles.acceptButtonText}>{tt('Accetta Favore')}</Text>
+                  <TouchableOpacity style={local.secondaryButton} onPress={() => router.push(editFavorRoute(favor) as any)} accessibilityRole="button" accessibilityLabel={tt('Modifica il favore')}>
+                    <Ionicons name="create-outline" size={18} color={colors.lime} />
+                    <Text style={[local.secondaryText, { color: colors.lime }]}>{tt('Modifica')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={local.secondaryButton} onPress={handleCancelOwn} accessibilityRole="button" accessibilityLabel={tt('Annulla il favore')}>
+                    <Ionicons name="close-circle" size={18} color={colors.error} />
+                    <Text style={[local.secondaryText, { color: colors.error }]}>{tt('Annulla il favore')}</Text>
+                  </TouchableOpacity>
                 </>
               )}
-            </TouchableOpacity>
-          )}
-          {canAccept() && (
-            <Text style={styles.acceptHint}>{tt('Dopo l\'accettazione si apre la chat per accordarvi. All\'incontro scansionate il codice QR per completare il favore.')}</Text>
-          )}
-
-          {/* Si completa solo con il QR: chi riceve il favore lo mostra, chi lo esegue lo scansiona */}
-          {favor.status === 'accepted' && canViewQR() && (
-            <TouchableOpacity
-              style={styles.scanQRButton}
-              onPress={loadQRCode}
-              disabled={actionLoading}
-              data-testid="show-qr-button"
-            >
-              <Ionicons name="qr-code" size={20} color={colors.background} />
-              <Text style={styles.scanQRButtonText}>{tt('Mostra il QR per completare')}</Text>
-            </TouchableOpacity>
-          )}
-
-          {/* Real QR Scanner Button - Shows for both reviewer and normal users */}
-          {favor.status === 'accepted' && canScanQR() && (
-            <TouchableOpacity
-              style={styles.scanQRButton}
-              onPress={openScanner}
-              disabled={actionLoading}
-              data-testid="scan-qr-button"
-            >
-              <Ionicons name="scan" size={20} color={colors.background} />
-              <Text style={styles.scanQRButtonText}>{tt('Scansiona QR per Completare')}</Text>
-            </TouchableOpacity>
-          )}
-
-          {canReview() && !showReviewForm && (
-            <TouchableOpacity
-              style={styles.reviewButton}
-              onPress={() => setShowReviewForm(true)}
-            >
-              <Ionicons name="star" size={20} color={colors.primary} />
-              <Text style={styles.reviewButtonText}>{tt('Lascia una Recensione')}</Text>
-            </TouchableOpacity>
+            </View>
           )}
         </View>
-
-        {favor.created_at && (
-          <Text style={styles.createdFooter}>
-            {tt('Pubblicato il')}{' '}{serverDate(favor.created_at).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
-          </Text>
-        )}
-      </ScrollView>
+      )}
+      </KeyboardAvoidingView>
 
       {/* QR Code Modal */}
       <Modal visible={showQRModal} transparent animationType="fade">
@@ -1048,3 +1033,28 @@ export default function FavorDetailScreen() {
     </SafeAreaView>
   );
 }
+
+const local = StyleSheet.create({
+  flex: { flex: 1 },
+  content: { padding: 16, paddingBottom: 24, gap: 12 },
+  authorRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  authorText: { flex: 1 },
+  authorSub: { color: colors.textMuted, fontSize: 12.5, marginTop: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.backgroundCard, borderWidth: 1, borderColor: colors.border },
+  chipStrong: { color: colors.textPrimary, fontSize: 13, fontWeight: '800' },
+  chipText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  reviewSummary: { gap: 4, marginBottom: 6 },
+  reviewBreakdown: { color: colors.textMuted, fontSize: 12.5 },
+  waiting: { backgroundColor: colors.backgroundLight, opacity: 0.9 },
+  waitingText: { flexShrink: 1, color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
+  confirmed: { color: colors.lime, fontSize: 13, fontWeight: '700' },
+  withRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  withText: { flex: 1, color: colors.textSecondary, fontSize: 14 },
+  bottomBar: { borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.backgroundCard, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 30, gap: 8 },
+  primaryRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  primaryButton: { flex: 1 },
+  secondaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  secondaryButton: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.backgroundLight },
+  secondaryText: { color: colors.textPrimary, fontSize: 13, fontWeight: '700' },
+});

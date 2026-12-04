@@ -120,8 +120,20 @@ async def test_zones_are_coarse_grid_cells(app_db):
     assert zones == [{"zona": "37.9, 12.3", "favori": 1}]
 
 
+async def test_app_errors_section_counts_types_and_occurrences(app_db):
+    await app_db.client_errors.insert_many([
+        {"fingerprint": "a", "message": "Network request failed", "count": 5, "last_seen": at(10)},
+        {"fingerprint": "b", "message": "Invalid hook call", "count": 2, "last_seen": at(12)},
+        {"fingerprint": "c", "message": "Old error", "count": 9, "last_seen": at(3, month=9)},
+    ])
+    section = (await mr.compute_month(app_db, 2026, 10))["app"]
+    assert section["errori_distinti"] == 2 and section["errori_totali"] == 7
+    assert section["piu_frequenti"][0] == {"errore": "Network request failed", "volte": 5}
+
+
 async def test_empty_month_gives_zeros_not_errors(app_db):
     report = await mr.compute_month(app_db, 2026, 10)
+    assert report["app"] == {"errori_distinti": 0, "errori_totali": 0, "piu_frequenti": []}
     assert report["utenti"]["nuovi_iscritti"] == 0
     assert report["favori"]["categorie"] == []
     assert report["sicurezza"]["segnalazioni"] == 0
@@ -131,6 +143,7 @@ def test_email_has_a_clear_table():
     report = {
         "period": "2026-10", "label": "ottobre 2026",
         "utenti": {"nuovi_iscritti": 3, "attivi": 4, "eliminati": 1, "telefoni_verificati": 1},
+        "app": {"errori_distinti": 2, "errori_totali": 7, "piu_frequenti": [{"errore": "Network request failed", "volte": 5}]},
         "favori": {"pubblicati": 3, "accettati": 2, "completati": 2, "annullati_dopo_accettazione": 1,
                    "ore_scambiate": 7.0, "granelli_scambiati": 7, "categorie": [{"nome": "Spesa", "favori": 2}], "zone": []},
         "messaggi": {"inviati": 4, "bloccati": {"scam": 1}},
