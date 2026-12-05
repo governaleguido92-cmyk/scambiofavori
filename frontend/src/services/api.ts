@@ -1374,6 +1374,15 @@ export const api = {
     return handleResponse(response);
   },
 
+  /** Aprendo l'elenco delle notifiche, tutte risultano lette (sparisce il pallino sulla campanella). */
+  markAllNotificationsRead: async (token: string): Promise<{ message: string; marked: number }> => {
+    const response = await fetch(`${API_URL}/api/notifications/read-all`, {
+      method: 'POST',
+      headers: getHeaders(token),
+    });
+    return handleResponse(response);
+  },
+
   getUnreadNotificationsCount: async (token: string): Promise<{ unread_count: number }> => {
     const response = await fetch(`${API_URL}/api/notifications/unread-count`, {
       headers: getHeaders(token),

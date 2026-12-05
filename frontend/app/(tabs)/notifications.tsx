@@ -55,6 +55,10 @@ export default function NotificationsScreen() {
     try {
       const data = await api.getNotifications(token);
       setNotifications(data);
+      // Le notifiche si considerano lette appena si apre l'elenco; qui restano evidenziate quelle nuove, finché non si esce
+      if (data.some((item) => !item.read)) {
+        api.markAllNotificationsRead(token).catch((error) => logger.debug('Error marking all notifications as read:', error));
+      }
       const pending = await api.getPendingAvailability(token).catch(() => ({ checks: [] }));
       setWaitingChecks(new Set(pending.checks.map((check) => check.check_id)));
     } catch (error) {
