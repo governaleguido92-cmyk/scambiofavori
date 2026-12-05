@@ -118,6 +118,15 @@ async def mark_notification_read(notification_id: str, current_user: User = Depe
     )
     return {"message": "Notifica segnata come letta"}
 
+@api_router.post("/notifications/read-all")
+async def mark_all_notifications_read(current_user: User = Depends(get_current_user)):
+    """Segna come lette tutte le notifiche dell'utente (si chiama quando apre l'elenco)."""
+    result = await db.notifications.update_many(
+        {"user_id": current_user.user_id, "read": False},
+        {"$set": {"read": True}}
+    )
+    return {"message": "Notifiche segnate come lette", "marked": result.modified_count}
+
 @api_router.get("/notifications/unread-count")
 async def get_unread_count(current_user: User = Depends(get_current_user)):
     """Get count of unread notifications"""

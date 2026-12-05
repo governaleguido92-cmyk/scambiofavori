@@ -353,7 +353,10 @@ export default function HomeScreen() {
           <HeaderLabel label="Notifiche">
           <TouchableOpacity 
             style={styles.notificationButton}
-            onPress={() => router.push('/notifications' as any)}
+            onPress={() => {
+              setUnreadNotifications(0); // il pallino sparisce subito: aprendo l'elenco le notifiche risultano lette
+              router.push('/notifications' as any);
+            }}
             hitSlop={hitSlopFor(36)}
             accessibilityRole="button"
             accessibilityLabel={unreadNotifications > 0 ? tx('Notifiche, {0} non lette', [unreadNotifications]) : tt('Notifiche')}
